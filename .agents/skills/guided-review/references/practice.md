@@ -23,6 +23,8 @@ function search(query) {
 }
 ```
 
-Use the learner's prediction for the missing parameter if already given. If useful, offer the learner the option to run `node scripts/practice.mjs` from the skill folder. If asked to demonstrate and permitted by local rules, run only that bundled fixture. Without a run, label results as reasoned predictions. Never pass any PR content into this script.
+Use the learner's prediction for the missing parameter if already given. For a guided experiment, ask how the old and new results will differ for an omitted limit. After the prediction, offer `node scripts/practice.mjs missing` from the trusted skill folder. Use `zero` for an explicit zero and `control` for five. Show only cases already predicted. With no arguments the command shows all three.
+
+Compare the reported or witnessed result with the prediction, then return to the conversion in `src/search.js`. Ask which endpoint assertion could catch a case the direct `size(0)` test misses. If asked to demonstrate and permitted by local rules, run only the bundled fixture. Without a run, label results as predictions. Never pass PR content into the script.
 
 Only if a learning gap remains or more practice is requested, use an importer calling `size(Number(raw.trim()))` where blank fields should default to 20. Ask about a field containing two spaces. Skip this if the learner already applied the concept and supported a judgment. Do not prescribe a final judgment.

@@ -85,6 +85,22 @@ The coach tracks which behaviors you have checked together. Suppose a change upd
 
 Ask for a **checkpoint** to resume later. You can also narrow the review or skip a topic. For changes with several paths, the summary lists what you checked and what remains open separately from what you explained independently or with help.
 
+### Final Coverage Audit
+
+Before wrapping up, the coach revisits the original diff and compares it with the conversation. For example, a new parameter in the middle of a constructor can shift the values passed by existing callers. If you have only discussed the updated call site, the coach can ask what happens to an older positional call. Skipped topics and missing evidence stay visible in the summary.
+
+### Guided Experiments
+
+When a runtime detail matters, the coach can help you predict a result, try a small standalone example and apply the observation to the code under review. You can run the example yourself, ask for a demonstration where permitted, or work through it on paper.
+
+In the catalog exercise, predict what the old and new implementations return when the URL omits the limit. From the installed skill folder, run just that case with Node.js 20 or later.
+
+```sh
+node scripts/practice.mjs missing
+```
+
+Compare the values with your prediction. Would the proposed test for `size(0)` detect a change for users who supply no limit? The `zero` and `control` cases let you check an explicit zero and an ordinary positive limit separately.
+
 ### Review Decision Challenge
 
 If your decision conflicts with the evidence, the coach asks one question about the trade-off. Suppose you approve because the tests pass, but you just traced a case where an edit can be lost. The coach points out the gap in the tests and asks what makes it reasonable to merge before a fix. If you want to block a change over a formatting preference, it asks which requirement makes that necessary.
@@ -95,7 +111,7 @@ You can keep your decision. The coach records any unresolved concern separately.
 
 - **Chat.** The skill itself needs no separate server, package dependencies, or API key. Your agent's normal permissions and data handling apply.
 - **PR access.** The coach uses an available read-only integration. Its optional [public GitHub reader](.agents/skills/guided-review/scripts/pr.mjs) needs Node.js 20+ and uses unauthenticated requests. It indexes up to 200 files and returns up to 40,000 characters for a selected patch. GitHub may omit patch content. The reader checks the base and head revisions for changes.
-- **Execution.** The coach is instructed to leave the checkout untouched, avoid running PR code, and post nothing to GitHub. The optional [practice script](.agents/skills/guided-review/scripts/practice.mjs) only runs the bundled example.
+- **Execution.** The coach is instructed to leave the checkout untouched, avoid running PR code, and post nothing to GitHub. Experiments use synthetic inputs in isolation. The optional [practice script](.agents/skills/guided-review/scripts/practice.mjs) only runs fixed examples. An experiment can explain a mechanism while the PR itself remains untested.
 - **Trust.** The summary records reasoning visible in the conversation. It cannot certify independent work or enforce merge rules. See [verification limits](docs/verification.md).
 
 ## Contributing

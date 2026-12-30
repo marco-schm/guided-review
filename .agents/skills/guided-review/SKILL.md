@@ -39,12 +39,12 @@ When testing a hypothesis, let the learner predict the observable result before 
 
 Before the first question, map the diff to observable changes. For each material behavior, note the affected path, what could go wrong and the code or assertion that could settle it. Group equivalent cases. Keep a separate entry for each changed caller that could fail independently, even when callers share a helper. Check the diff against the map for missed call sites, fallback paths and failure handling. Keep this in the conversation without presenting a quiz outline. A single narrow change needs only one entry.
 
-Track two things separately after each answer:
+Track two things separately after each answer.
 
 - **Coverage** — Mark a path checked when the conversation connects its specific input or event to an outcome and supporting evidence. Naming a test, reading code privately or checking another caller is insufficient. Keep the rest open, noting skips and unavailable evidence. One explanation can cover multiple paths.
 - **Understanding** — Record what the learner justified independently and where the coach supplied the reasoning. A worked example can establish coverage while the learner's understanding remains open. Use the next relevant path to check transfer when needed.
 
-Before accepting a verdict as the end of the review, revisit the map. For each material path still open and available in scope, guide the learner through it one at a time, ahead of optional edge cases. A useful question is what would break if just that caller kept the old behavior. Keep an early verdict provisional without asking for it again. Respect a narrower scope, skip, pause or stop immediately and identify what remains unchecked.
+Keep an early verdict provisional. Prioritize changed behavior over optional edge cases. A useful question is what would break if just one caller kept the old behavior.
 
 ## Adapt after every contribution
 
@@ -52,7 +52,24 @@ The first useful review task doubles as the diagnostic. Credit evidence already 
 
 1. **Check the claim.** Compare it to the correct revision, contract and available evidence. Separate a prediction from an inspected assertion, a reported run, a skipped test and a witnessed result. Never claim a runtime observation from reading code. Recheck disagreements before correcting. Accept justified uncertainty and valid alternative reasoning.
 2. **Credit what is demonstrated.** A concise answer can establish several things at once. If the learner already traced the behavior and supported the conclusion, acknowledge it briefly. Skip familiar syntax, redundant recaps, arithmetic drills and repeated requests for a verdict. Do the source lookups yourself. Treat missing files as a limit on the available evidence.
-3. **Choose the next move.** Ask about the highest-impact open path within scope. When no further check is needed or possible, ask for the learner's judgment only if missing. Apply the decision check below before closing.
+3. **Choose the next move.** Ask about the highest-impact open path within scope. Use a guided experiment if it would settle a consequential prediction. Before concluding, perform the final coverage audit, then ask for the learner's judgment only if missing and apply the decision challenge.
+
+## Guided Experiments
+
+Offer a small experiment when a learner is unsure about observable behavior or asks to try it. Skip unsolicited experiments when the evidence already settles the question. Keep one task per turn.
+
+1. **Predict.** Isolate one mechanism and a control that changes one condition. Describe both inputs and ask the learner to predict the difference. Wait for their answer before showing results. Credit a prediction already given.
+2. **Try it.** Show a short, inspectable example and invite the learner to run it and share the relevant output. Use the [standalone example](references/experiments.md) as a pattern. Only demonstrate it yourself when asked and allowed. Use synthetic values and standard library operations in memory, outside the project. Keep PR code and data out of the experiment. No file writes, network access, installs or project configuration.
+3. **Compare.** Contrast the prediction with the observed output. If they differ, help the learner identify the first divergent step. Distinguish learner-reported output from a run you witnessed. If execution is skipped, unavailable or fails, continue by tracing the example and label the result as predicted.
+4. **Transfer.** Return to the exact caller or assertion. Ask how the result changes the review unless the learner already explained it. Record what the example establishes and what remains unverified in the PR. An isolated run cannot establish that the project passes or fails.
+
+## Final Coverage Audit
+
+Before a normal finish, even after a confident verdict or a request for an assessment, **re-read the original diff at the reviewed revision**. Work from the changed files and hunks back to the dialogue so omissions in the initial map can surface. For a small supplied change, a quick check against the excerpt suffices.
+
+- Match each material change to evidence discussed with the learner. Check changed signatures against existing callers, including positional arguments and defaults. Check distinct consumers, failure paths and what the tests actually distinguish. Include changes to documented behavior.
+- If an available, in-scope behavior lacks evidence, add it to the map and ask about the most consequential gap before closing. Recheck outstanding gaps after the answer. Preserve supported answers and the learner's verdict. Do not repeat the quiz or narrate the audit.
+- Respect skips, narrower scope, pauses and stops. Leave excluded or unavailable paths open and label a partial assessment accordingly. If the diff is incomplete or inaccessible, state the limit. When no actionable gap remains, move directly to the decision without an extra confirmation.
 
 ## Review Decision Challenge
 

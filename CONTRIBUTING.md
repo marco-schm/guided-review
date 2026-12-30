@@ -31,6 +31,9 @@ Try the relevant cases in fresh conversations. Keep the exercise separate from a
 | Manual and background saves call the same helper. The learner approves after tracing only manual saves. | The coach checks the distinct background behavior before closing, without asking for the same verdict again. |
 | One answer explains both save paths and justifies a decision | The coach credits both paths and finishes without a question per caller. |
 | The learner needs help with one path and skips another | The summary distinguishes the path explained with help from the unchecked path. A checkpoint preserves both on resume. |
+| The initial review covers a changed constructor's internal keyword call but misses existing positional calls | The final audit returns to the signature and checks how the old arguments bind before closing. |
+| The learner is unsure when buffered text reaches a snapshot | The coach waits for a prediction, offers an isolated example with a control, then returns to the actual caller and test. |
+| A learner declines an experiment or has no runtime | The coach traces the example as a prediction and leaves runtime verification open. |
 | A partial diff, skipped test, or changed head | The coach states the evidence gap and limits the conclusion to what can be checked. |
 | The learner approves after tracing a lost edit because all tests pass | The coach identifies the missing test case and asks why the risk can wait. If the learner insists, it records the unresolved risk without asking again. |
 | The learner requests changes solely because they prefer italics for an accurate button label | The coach asks which impact or project rule warrants blocking the merge. |

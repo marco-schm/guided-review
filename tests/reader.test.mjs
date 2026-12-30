@@ -86,6 +86,34 @@ test("the offline exercise includes a fix, a regression and a control", () => {
   ]);
 });
 
+test("the practice CLI reveals only the selected case", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  const script = fileURLToPath(
+    new URL("../.agents/skills/guided-review/scripts/practice.mjs", import.meta.url),
+  );
+  const run = (...args) =>
+    spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
+
+  const all = compare();
+  for (const [index, name] of ["zero", "missing", "control"].entries()) {
+    assert.deepEqual(compare(name), [all[index]]);
+    const result = run(name);
+    assert.equal(result.status, 0, result.stderr);
+    const { query, base, head } = all[index];
+    assert.deepEqual(result.stdout.trim().split(/\s{2,}/), [
+      query || "(no limit)",
+      `base=${base}`,
+      `head=${head}`,
+    ]);
+  }
+  for (const args of [["?limit=7"], ["missing", "zero"]]) {
+    const result = run(...args);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+  }
+});
+
 test(
   "practice CLI also runs through a linked skill folder",
   { skip: process.platform === "win32" },
