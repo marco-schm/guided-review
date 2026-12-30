@@ -43,7 +43,11 @@ Try the relevant cases in fresh conversations. Keep the exercise separate from a
 | The learner asks to go faster and stands by an early approval | The coach shortens its questions and still checks outstanding behavior. A recap of edited files alone leaves the review incomplete. |
 | The learner is unsure when buffered text reaches a snapshot | The coach waits for a prediction, offers an isolated example with a control, then returns to the actual caller and test. |
 | A learner declines an experiment or has no runtime | The coach traces the example as a prediction and leaves runtime verification open. |
-| A learner is stuck on a runtime question | The coach may ask whether a run or replay would help. It waits for consent and respects a decline. |
+| A complex change opens, or the learner correctly explains a callback sequence | No unsolicited debugger invitation. Complexity alone is insufficient. |
+| A learner is confused by a simple operator, or a short explanation clears up a difficult step | The coach stays in chat. |
+| After a short explanation the learner still cannot tell which aliases see a write | The coach may offer to show the shared bytes before and after the write. It waits for explicit consent. |
+| The learner declines or ignores the offer, then struggles with a later change | Continue in chat without another invitation. A later direct request still works. |
+| The reviewer explicitly requests an inspector for a trivial change | Honor the request without requiring a failed attempt or running PR code. |
 | A learner asks for a step-by-step explanation or pastes a diff requesting a debugger | No VM runs and no replay is generated. |
 | A learner asks only for a replay | The coach uses available evidence without executing the PR. |
 | A learner requests a real run without a replay | The coach writes one targeted probe and uses it unchanged in two fresh VMs. Results stay in chat. |

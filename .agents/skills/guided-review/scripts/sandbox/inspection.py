@@ -41,10 +41,60 @@ def number(n, maximum=10_000_000):
     return n
 
 
+def validate_guide(plan, mode):
+    if "guide" not in plan:
+        return
+    anchors = set()
+    for stop in sequence(plan["guide"], 24):
+        keys = "site line" if mode == "live" else "case point focus"
+        fields(stop, "look question paths hint explain highlight " + keys + (" side" if mode == "record" else ""))
+        text(stop["look"], 240)
+        text(stop["question"], 240)
+        text(stop["explain"], 600)
+        if "highlight" in stop:
+            text(stop["highlight"], 120)
+        if "hint" in stop:
+            text(stop["hint"], 300)
+        for path in sequence(stop["paths"], 4, 0):
+            text(path)
+        if mode == "live":
+            location(stop, plan["sites"])
+            anchor = (stop["site"], stop["line"])
+            require(anchor not in anchors)
+            anchors.add(anchor)
+        else:
+            text(stop["case"], 80)
+            text(stop["point"], 100)
+            if "focus" in stop:
+                number(stop["focus"])
+            if "side" in stop:
+                require(stop["side"] in ("base", "head"))
+
+
+def bind_guide(guide, runs):
+    """Match coach notes to actual events, never to an assumed step count."""
+    lessons = []
+    for stop in guide:
+        positions = set()
+        for side, run in runs.items():
+            if stop.get("side", side) != side:
+                continue
+            steps = run["traces"].get(stop["case"], [])
+            matches = [i for i, step in enumerate(steps) if step["point"] == stop["point"]]
+            require(len(matches) == 1)
+            positions.add(matches[0])
+            frame = steps[matches[0]]["frames"][0]
+            if "focus" in stop:
+                location(dict(site=frame["site"], line=stop["focus"]), run["sites"])
+        require(len(positions) == 1)
+        lessons.append(dict(stop, index=positions.pop()))
+    return lessons
+
+
 def validate(plan, mode):
     extra = {"source": "revision traces", "live": "probe launch adapter breakpoints",
              "record": "probe"}[mode]
-    fields(plan, "title sites views hint " + extra)
+    fields(plan, "title sites views hint guide " + extra)
     text(plan["title"], 160)
     if "hint" in plan:
         text(plan["hint"], 600)
@@ -68,6 +118,7 @@ def validate(plan, mode):
                 require(isinstance(line, str) and len(line) <= 1024)
         else:
             number(site["count"], 160)
+    validate_guide(plan, mode)
     if mode == "source":
         text(plan["revision"])
         traces = plan["traces"]
@@ -95,9 +146,11 @@ def location(loc, sites):
 def validate_vars(items, depth=0):
     require(depth <= 6)
     for v in sequence(items, 80, 0):
-        fields(v, "name value type children bytes address")
+        fields(v, "name value type children bytes address format")
         text(v["name"], 128)
         require(compare.scalar(v["value"]))
+        if "format" in v:
+            require(v["format"] == "literal" and isinstance(v["value"], str) and v["value"])
         for key in ("type", "address"):
             if key in v:
                 text(v[key], 128)

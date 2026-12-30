@@ -76,11 +76,54 @@ class InspectorTests(unittest.TestCase):
             path = Path(out.getvalue().strip())
             self.assertEqual(path.parent, Path(tmp).resolve())
             html = path.read_text(encoding="utf-8")
+        payload = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>',
+                                       html, re.DOTALL)[1])
+        self.assertEqual([stop["index"] for stop in payload["guide"]], [0, 1])
         self.assertNotIn(plan["title"], html)
         self.assertIn("connect-src 'none'", html)
         js = re.search(r"<script>(.*?)</script>", html, re.DOTALL)[1]
         digest = base64.b64encode(hashlib.sha256(js.encode()).digest()).decode()
         self.assertIn("sha256-" + digest, html)
+
+    def test_guide_anchors_can_focus_the_same_event_twice(self):
+        stop = {"case": "write", "point": "before", "paths": ["dst"],
+                "look": "Inspect dst.", "question": "What is stored?", "explain": "Check the byte."}
+        guide = [dict(stop, side="base", focus=12), dict(stop, focus=13)]
+        inspection.validate_guide({"guide": guide}, "record")
+        run = inspection.decode(record(trace(bytes=[65])), ["write"], SITES)
+        bound = inspection.bind_guide(guide, {"base": run, "head": run})
+        self.assertEqual([x["index"] for x in bound], [0, 0])
+        self.assertEqual(bound[1]["focus"], 13)
+        self.assertEqual(run["traces"]["write"][0]["frames"][0]["line"], 12)
+        for invalid in [dict(stop, focus=14), dict(stop, point="unknown"), dict(stop, case="other")]:
+            with self.assertRaises(ValueError):
+                inspection.bind_guide([invalid], {"base": run})
+        for invalid in [dict(stop, side="other"), dict(stop, paths=["a"]*5), dict(stop, action="next")]:
+            with self.assertRaises(ValueError):
+                inspection.validate_guide({"guide": [invalid]}, "record")
+
+    def test_guide_does_not_pair_misaligned_or_ambiguous_evidence(self):
+        stop = dict(case="write", point="before")
+        run = inspection.decode(record(trace()), ["write"], SITES)
+        shifted = inspection.decode(record(trace()), ["write"], SITES)
+        event = shifted["traces"]["write"][0]
+        shifted["traces"]["write"].insert(0, dict(event, point="setup"))
+        with self.assertRaises(ValueError):
+            inspection.bind_guide([stop], {"base": run, "head": shifted})
+        bound = inspection.bind_guide([dict(stop, side="head")], {"base": run, "head": shifted})
+        self.assertEqual(bound[0]["index"], 1)
+        shifted["traces"]["write"].append(event)
+        with self.assertRaises(ValueError):
+            inspection.bind_guide([stop], {"head": shifted})
+
+    def test_live_guidance_cannot_issue_commands_or_choose_a_fake_position(self):
+        stop = dict(site=0, line=12, paths=["value"], question="Which value?",
+                    look="Read the argument.", explain="Compare with the caller.")
+        inspection.validate(dict(PLAN, guide=[stop]), "live")
+        for guide in [[stop, stop], [dict(stop, line=15)], [dict(stop, action="continue")],
+                      [dict(stop, focus=13)], [dict(stop, index=0)], [dict(stop, point="before")]]:
+            with self.assertRaises(ValueError):
+                inspection.validate(dict(PLAN, guide=guide), "live")
 
     def test_fail_closed_on_malformed_program_and_ranges(self):
         self.assertEqual(inspection.validate(PLAN, "live"), b"example")
@@ -90,6 +133,13 @@ class InspectorTests(unittest.TestCase):
                        dict(views=[dict(kind="script", title="hi", paths=["a"])])):
             with self.assertRaises(ValueError):
                 inspection.validate(PLAN | change, "live")
+
+    def test_literal_format_is_only_for_preformatted_text(self):
+        var = dict(name="args", value="(None,)", format="literal")
+        inspection.validate_vars([var])
+        for invalid in [dict(var, value=""), dict(var, value=42), dict(var, format="html")]:
+            with self.assertRaises(ValueError):
+                inspection.validate_vars([invalid])
 
     def test_trace_validation_and_complete_guest_output(self):
         good = trace(children=[dict(name="value", value=42)], bytes=[65, 0])

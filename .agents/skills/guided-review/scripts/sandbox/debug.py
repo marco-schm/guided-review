@@ -134,6 +134,8 @@ def serve(data, client, child):
 
 
 def execute(args, plan, probe, folder, vm):
+    if args.mode == "record":
+        ui.require(all(stop["case"] in args.cases for stop in plan.get("guide", [])))
     compare.check_tips(args, vm.download)
     revisions = dict(base=compare.merge_base(args, vm.download), head=args.head)
     vm.prepare(folder, args.runtime)
@@ -151,7 +153,7 @@ def execute(args, plan, probe, folder, vm):
             with interactive(vm, folder, args.runtime, probe, archive, sha, plan) as (client, child):
                 state = bounded(child, 75, client.launch, plan)
                 ui.require(not state.get("finished"))
-                data.update(side=side, sites=client.sites, state=state,
+                data.update(side=side, sites=client.sites, state=state, guide=plan.get("guide", []),
                             breakpoints=plan["breakpoints"])
                 compare.check_tips(args, vm.download)
                 serve(data, client, child)
@@ -186,6 +188,13 @@ def main():
         with tempfile.TemporaryDirectory(prefix="guided-debug-", dir=root) as folder:
             data = execute(args, plan, probe, Path(folder), backend.detect())
     if flags.mode != "live":
+        try:
+            data["guide"] = ui.bind_guide(plan.get("guide", []), data["runs"])
+        except ValueError:
+            if flags.mode == "source":
+                raise
+            # A different control flow can invalidate a prediction without invalidating the trace.
+            print("Guide did not match the recorded events. Opening free inspection only.", file=sys.stderr)
         print(ui.save(data, root))
 
 

@@ -72,10 +72,57 @@
     [hidden]{display:none!important}
     footer{justify-content:space-between}
     @media(max-width:600px){nav,header{padding:8px;gap:5px}header span{margin:0}.code,.node,.frame{font-size:12px}.line button{min-width:52px;padding-right:4px;margin-right:5px}input{flex-basis:100%}}
+    #switch{display:flex;padding:3px;gap:2px;border-radius:8px;background:#10131a;border:1px solid var(--line)}
+    #switch button{padding:5px 13px;background:none;border-color:transparent;color:var(--dim)}
+    #switch button[aria-pressed=true]{background:var(--active);color:#e1eeff}
+    .guided{background:#12151c;--width:1090px}
+    .guided #controls,.guided main,.guided footer,.guided #details{max-width:var(--width);margin-inline:auto}
+    .guided #controls{position:static;display:block;margin-block:clamp(16px,4vh,40px) 18px;padding:0 18px;border:none;background:none}
+    .guided #controls h2{background:none;border:none;padding:0;margin:9px 0;font-size:clamp(19px,2.4vw,25px);font-weight:600;line-height:1.28;letter-spacing:-.4px}
+    .guided main{padding:0 18px;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .guided main.single .body{display:block}
+    .guided article{overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+    .guided article>h2{border:0;border-bottom:1px solid var(--line);padding:11px 16px}
+    .guided .code{height:auto;max-height:none;resize:none;padding:13px 0}
+    .guided .line{line-height:26px;font-size:13px}
+    .guided .line button{min-width:49px;padding-left:9px}
+    .guided .line.here{box-shadow:inset 3px 0 var(--blue)}
+    .guided .line.here button{background:transparent}
+    .guided .line.here button:before{content:none}
+    .guided .line:not(.here){opacity:.7}
+    .guided .line{width:100%}.guided .line span{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}.guided .line button{flex-shrink:0}.guided .guide-actions button.primary:hover{color:white;background:#346ec2}
+    .guided .dots{max-width:50%}.guided .dots i{min-width:3px}
+    .guided mark{background:#ffcf88;color:#251b0c;border-radius:3px;font-weight:600}
+    .guided .facts{display:flex;align-items:center;gap:7px 22px;flex-wrap:wrap;font:var(--mono);padding:13px 16px;border-top:1px solid var(--line)}
+    .facts>span{overflow-wrap:anywhere}
+    .guided .values{padding:8px 0;resize:none;max-height:180px}
+    .guided .bytes{padding:5px 16px;gap:6px}
+    .guided .bytes button{padding:8px;font-size:14px;min-width:37px}
+    .guided .bytes button.changed{background:#44311e}
+    .guided .offset{min-width:30px}
+    .guided .values .pad{padding:4px 16px}
+    .guided footer{border:0;margin-block:12px}
+    .guided #details{background:none;color:var(--dim)}
+    .guided #details summary{color:inherit;font-size:12px}
+    .guided #status{max-width:var(--width);margin:auto}
+    .guide-progress{font-size:12px;font-weight:600;color:var(--green)}
+    .guide-progress .dots{display:flex;gap:4px}
+    .guide-progress i{width:18px;height:4px;border-radius:2px;background:#394457}
+    .guide-progress i.done{background:var(--green)}
+    .guide-look{font-size:15px;line-height:1.55;color:#c7cfdf;margin:0}
+    .guide-actions{margin-top:17px}
+    .guide-actions .spacer{flex:1}
+    .guide-actions button{min-height:34px;background:var(--panel);padding-inline:13px}
+    .guide-actions button.primary{background:#285ba1}
+    .guide-actions button[aria-expanded=true]{border-color:var(--blue)}
+    .guide-answer{padding:11px 15px;margin-top:12px;border-left:3px solid var(--green);background:#1d2b30;color:#d4ede8;line-height:1.6;border-radius:4px;white-space:pre-wrap}
+    #controls,.guided article h2{overflow-wrap:anywhere}
+    @media(max-width:870px){.guided main{grid-template-columns:minmax(0,1fr)}.guided .line{line-height:21px}}
+    @media(max-width:600px){.guided #controls,.guided main{padding-inline:10px}.guided #controls{margin-block:14px}.guide-actions{gap:5px}.guide-actions button{padding-inline:8px;font-size:12px}.guided .bytes button{padding:5px;min-width:26px}.guided .bytes{gap:3px;padding-inline:10px}.guided .line{font-size:12px}.guided .line button{margin-right:5px;min-width:33px;padding-right:4px}header h1{order:3;flex-basis:100%}header b{font-size:12px}#switch button{padding:4px 8px}header span{font-size:11px}}
   </style>
 </head>
 <body>
-  <header><b>Guided Review</b><h1 id="title">Inspector</h1><span id="mode"></span></header>
+  <header><b>Guided Review</b><h1 id="title">Inspector</h1><span id="mode"></span><div id="switch" role="group" aria-label="Inspector mode" hidden></div></header>
   <nav id="controls" aria-label="Debugger"></nav>
   <output id="status" role="status">Opening…</output>
   <details id="hint" hidden><summary>Coach hint</summary></details>

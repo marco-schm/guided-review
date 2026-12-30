@@ -65,7 +65,8 @@ async function request(action, args = {}) {
 async function task(fn) {
   if (busy || ended) return;
   busy = true;
-  $("workspace").inert = $("controls").inert = true;
+  $("status").hidden = false;
+  $("switch").inert = $("workspace").inert = $("controls").inert = true;
   $("status").textContent = "Waiting for debugger…";
   try {
     const warning = await fn();
@@ -75,7 +76,10 @@ async function task(fn) {
       $("status").textContent = "Session ended. No active VM.";
     } else {
       draw();
-      if (warning) $("status").textContent = warning;
+      if (warning) {
+        $("status").hidden = false;
+        $("status").textContent = warning;
+      }
     }
   } catch {
     ended = true;
@@ -83,7 +87,7 @@ async function task(fn) {
       "Session unavailable. Any displayed values are from the last stop. Execution is unverified.";
   } finally {
     busy = false;
-    $("workspace").inert = $("controls").inert = ended;
+    $("switch").inert = $("workspace").inert = $("controls").inert = ended;
   }
 }
 
@@ -123,7 +127,7 @@ function flat(vars, result = new Map(), prefix = "") {
 }
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const display = (value) => (live ? String(value) : JSON.stringify(value));
+const display = (v) => (live || v.format === "literal" ? String(v.value) : JSON.stringify(v.value));
 const comparable = (v) => v && [v.type, v.value, v.bytes];
 function different(left, right) {
   if (!left || !right || left.point !== right.point || left.frames.length !== right.frames.length)
@@ -229,6 +233,29 @@ function status() {
             : " · Matching observations");
 }
 
+function sourceText(div, source, highlight) {
+  const lineCode = el(div, "span");
+  if (
+    highlight &&
+    source.includes(highlight) &&
+    source.indexOf(highlight) === source.lastIndexOf(highlight)
+  ) {
+    const [before, after] = source.split(highlight);
+    lineCode.append(before);
+    el(lineCode, "mark", highlight);
+    lineCode.append(after);
+    return;
+  }
+  for (const token of source.split(
+    /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\b\d+\b|\b[A-Za-z_]\w*(?=\s*\())/g,
+  )) {
+    if (/^["']/.test(token)) el(lineCode, "i", token, "val");
+    else if (/^\d+$/.test(token)) el(lineCode, "i", token, "hot");
+    else if (/^[A-Za-z_]\w*$/.test(token)) el(lineCode, "i", token, "call");
+    else lineCode.append(token);
+  }
+}
+
 function code(parent, side, sites, frame) {
   const { head, body } = panel(parent, "Source", "code");
   const site = fileSelection.get(side) ?? frame.site ?? 0;
@@ -273,15 +300,7 @@ function code(parent, side, sites, frame) {
     );
     b.title = live ? "Toggle breakpoint for the next resume" : "Jump to recorded frame";
     if (live) b.setAttribute("aria-pressed", stop >= 0);
-    const lineCode = el(div, "span");
-    for (const token of source.split(
-      /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\b\d+\b|\b[A-Za-z_]\w*(?=\s*\())/g,
-    )) {
-      if (/^["']/.test(token)) el(lineCode, "i", token, "val");
-      else if (/^\d+$/.test(token)) el(lineCode, "i", token, "hot");
-      else if (/^[A-Za-z_]\w*$/.test(token)) el(lineCode, "i", token, "call");
-      else lineCode.append(token);
-    }
+    sourceText(div, source);
   });
   if (active)
     requestAnimationFrame(() => {
@@ -343,13 +362,13 @@ function variables(body, side, vars, diff, prefix = "", depth = 0) {
     el(btn, "span", "  ".repeat(depth) + (canOpen ? (open ? "▾ " : "▸ ") : "  "), "dim");
     el(btn, "span", v.name, "key");
     el(btn, "span", " = ", "dim");
-    el(btn, "span", display(v.value), diff(path, v) ? "delta" : "val");
+    el(btn, "span", display(v), diff(path, v) ? "delta" : "val");
     el(btn, "span", "  " + (v.type || "") + (v.address ? "  " + v.address : ""), "dim");
     if (open && v.children && depth < 10) variables(body, side, v.children, diff, path + ".", depth + 1);
   }
 }
 
-function bytes(body, v, other, view, all) {
+function bytes(body, v, other, view, all, compact = false) {
   function marker(path) {
     const value = all.get(path)?.value;
     if (typeof value === "number" && Number.isSafeInteger(value)) return value;
@@ -362,7 +381,7 @@ function bytes(body, v, other, view, all) {
     [view.cursor, cursor],
     [view.limit, limit],
   ]) {
-    if (key)
+    if (key && !compact)
       el(
         markers,
         "span",
@@ -380,7 +399,13 @@ function bytes(body, v, other, view, all) {
     (v.address ? v.address + " · " : "") + v.bytes.length + " bytes",
     "pad dim",
   );
-  for (let i = 0; i < v.bytes.length; i += 8) {
+  if (compact) label.hidden = true;
+  const first =
+    compact && cursor >= 0 && cursor <= v.bytes.length
+      ? Math.max(0, Math.floor(Math.min(cursor, v.bytes.length - 1) / 8) * 8)
+      : 0;
+  const end = compact ? Math.min(first + 8, v.bytes.length) : v.bytes.length;
+  for (let i = first; i < end; i += 8) {
     const row = el(body, "div", undefined, "bytes");
     el(row, "span", "+" + hex(i), "offset");
     const chunk = v.bytes.slice(i, i + 8);
@@ -392,6 +417,7 @@ function bytes(body, v, other, view, all) {
         () => {
           for (const prev of body.querySelectorAll(".selected")) prev.classList.remove("selected");
           b.classList.add("selected");
+          label.hidden = false;
           label.textContent =
             (v.address ? v.address + " " : "") +
             "+" +
@@ -477,19 +503,14 @@ function views(parent, side, vars, other, diff) {
         const row = el(table, "tr");
         for (const col of cols) {
           const value = col.find((v) => v.name === name);
-          el(row, "td", value ? name + " = " + display(value.value) : "—");
+          el(row, "td", value ? name + " = " + display(value) : "—");
         }
       }
       if (!names.size) el(body, "div", "No child fields loaded", "pad dim");
     } else {
       for (const key of view.paths) {
         const v = all.get(key);
-        el(
-          body,
-          "div",
-          key + " = " + (v ? display(v.value) : "—"),
-          "pad" + (v && diff(key, v) ? " hot" : ""),
-        );
+        el(body, "div", key + " = " + (v ? display(v) : "—"), "pad" + (v && diff(key, v) ? " hot" : ""));
       }
     }
   }
@@ -538,7 +559,186 @@ function content() {
   }
 }
 
+let guided = false,
+  lesson = 0;
+const guide = () => data.guide || [];
+
+function chooseLesson(index) {
+  lesson = index;
+  const anchor = guide()[lesson];
+  if (!live) {
+    if (selectedCase !== anchor.case) setCase(anchor.case);
+    pos = anchor.index;
+    frameSelection.clear();
+  }
+  fileSelection.clear();
+}
+
+// Keep the current lesson on ties, including two questions about the same observation.
+function nearestLesson() {
+  const distance = (s) => (s.case === selectedCase ? Math.abs(s.index - pos) : Infinity);
+  let best = lesson;
+  guide().forEach((stop, i) => {
+    if (distance(stop) < distance(guide()[best])) best = i;
+  });
+  return best;
+}
+
+function switchMode(enable) {
+  if (enable && !live) chooseLesson(nearestLesson());
+  guided = enable;
+  draw();
+}
+
+function modeSwitch() {
+  const box = $("switch");
+  box.hidden = !guide().length;
+  box.replaceChildren();
+  if (!box.hidden) {
+    for (const [label, enabled] of [
+      ["Guided", true],
+      ["Free", false],
+    ]) {
+      const b = button(box, label, () => switchMode(enabled));
+      if (enabled && !live && !guide().some((s) => s.case === selectedCase)) {
+        b.disabled = true;
+        b.title = "No guided steps for this case";
+      }
+      b.setAttribute("aria-pressed", guided === enabled);
+    }
+  }
+  document.body.classList.toggle("guided", guided);
+  $("hint").hidden = guided || !data.hint;
+  $("status").hidden = guided;
+  $("help").hidden = guided;
+}
+
+function guideNavigation(stop) {
+  const nav = $("controls");
+  nav.replaceChildren();
+  const top = el(nav, "div", undefined, "row guide-progress");
+  if (stop && !live) {
+    const dots = el(top, "div", undefined, "dots");
+    dots.setAttribute("aria-hidden", "true");
+    for (let j = 0; j < guide().length; j++) el(dots, "i", undefined, j <= lesson ? "done" : "");
+    el(top, "span", "Step " + (lesson + 1) + " of " + guide().length);
+    if (data.cases.length > 1) el(top, "span", "Case · " + selectedCase, "dim");
+  } else
+    el(top, "span", "Paused · " + data.state.frames[0].name + " · line " + data.state.frames[0].line);
+  const title = el(nav, "h2", stop?.question ?? "Paused outside a guided location");
+  title.setAttribute("aria-live", "polite");
+  el(
+    nav,
+    "p",
+    stop?.look ?? "Inspect this stop in Free mode or resume to the next breakpoint.",
+    "guide-look",
+  );
+  const bar = el(nav, "div", undefined, "row guide-actions");
+  const answer = el(nav, "div", undefined, "guide-answer");
+  answer.hidden = true;
+  answer.id = "coach-note";
+  answer.setAttribute("role", "status");
+  for (const [label, note] of [
+    ["Hint", stop?.hint],
+    ["Explain", stop?.explain],
+  ]) {
+    if (!note) continue;
+    const b = button(bar, label, () => {
+      const open = b.getAttribute("aria-expanded") !== "true";
+      for (const item of bar.querySelectorAll("[aria-expanded]"))
+        item.setAttribute("aria-expanded", false);
+      b.setAttribute("aria-expanded", open);
+      answer.hidden = !open;
+      answer.textContent = open ? note : "";
+    });
+    b.setAttribute("aria-controls", answer.id);
+    b.setAttribute("aria-expanded", false);
+  }
+  el(bar, "span", undefined, "spacer");
+  if (live) {
+    button(bar, "Stop", () => step("stop"), "stop");
+    button(bar, "Step over", () => step("next"));
+    button(bar, "Resume →", () => step("continue"), "primary");
+  } else {
+    button(bar, "← Back", () => advance(-1), "", lesson === 0);
+    if (lesson + 1 < guide().length) button(bar, "Next →", () => advance(1), "primary");
+    else button(bar, "Explore freely", () => switchMode(false), "primary");
+  }
+}
+
+function advance(by) {
+  if (lesson + by >= 0 && lesson + by < guide().length) {
+    chooseLesson(lesson + by);
+    draw();
+  }
+}
+
+function guidedContent() {
+  const main = $("workspace");
+  main.replaceChildren();
+  // A live stop follows the program, including branches or repeated visits.
+  const current = live ? data.state.frames[0] : null;
+  const stop = live
+    ? guide().find((s) => s.site === current.site && s.line === current.line)
+    : guide()[lesson];
+  guideNavigation(stop);
+  const sides = live ? [data.side] : stop.side ? [stop.side] : Object.keys(data.runs);
+  main.classList.toggle("single", sides.length === 1);
+  for (const side of sides) {
+    const frame = live ? current : rows[pos][side].frames[0];
+    const site = (live ? data.sites : data.runs[side].sites)[frame.site];
+    const article = el(main, "article");
+    const header = el(
+      article,
+      "h2",
+      side === "base" ? "Merge base" : side === "head" ? "Head" : "Source",
+    );
+    if (!live) el(header, "span", stop.point, "dim");
+    const line = stop?.focus ?? frame.line;
+    if (site) {
+      el(header, "small", site.file + ":" + line);
+      const body = el(article, "div", undefined, "code");
+      const offset = line - site.first;
+      const start = Math.max(0, Math.min(offset - 2, site.lines.length - 5));
+      for (let i = start; i < Math.min(site.lines.length, start + 5); i++) {
+        const div = el(body, "div", undefined, "line" + (i === offset ? " here" : ""));
+        const n = el(div, "button", site.first + i);
+        n.disabled = true;
+        sourceText(div, site.lines[i], i === offset ? stop?.highlight : null);
+      }
+    } else el(article, "div", "Source outside selected ranges", "pad dim");
+    if (!stop) continue;
+    const all = flat(frame.vars);
+    const other =
+      sides.length === 2 ? flat(rows[pos][side === "base" ? "head" : "base"].frames[0].vars) : null;
+    const facts = el(article, "div", undefined, "facts");
+    for (const path of stop.paths) {
+      const v = all.get(path);
+      const item = el(facts, "span");
+      el(item, "span", path + " = ", "key");
+      const peer = other?.get(path);
+      const changed =
+        peer && (v?.bytes ? v.bytes.length !== peer.bytes?.length : v?.value !== peer.value);
+      const value = v?.bytes ? v.bytes.length + " bytes" : v ? display(v) : "unavailable";
+      const field = el(
+        item,
+        "span",
+        value.length > 80 ? value.slice(0, 77) + "…" : value,
+        changed ? "delta" : "val",
+      );
+      if (value.length > 80) field.title = value;
+      if (v?.bytes) {
+        const view = (data.views || []).find((p) => p.kind === "bytes" && p.paths.includes(path)) || {};
+        bytes(el(article, "div", undefined, "values"), v, other?.get(path), view, all, true);
+      }
+    }
+    facts.hidden = !stop.paths.length;
+  }
+}
+
 function draw() {
+  modeSwitch();
+  if (guided) return guidedContent();
   controls();
   content();
 }
@@ -561,6 +761,8 @@ function start() {
   el($("details"), "div", JSON.stringify({ mode, revisions, baseTip, image, probe }, null, 2), "pad");
   stops = data.breakpoints || [];
   setCase(data.cases[0]);
+  guided = guide().length > 0;
+  if (guided && !live) chooseLesson(0);
   draw();
 }
 
@@ -575,7 +777,9 @@ document.addEventListener("keydown", (e) => {
     }
   } else if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
     e.preventDefault();
-    move(pos + (e.key === "ArrowLeft" ? -1 : 1));
+    const by = e.key === "ArrowLeft" ? -1 : 1;
+    if (guided) advance(by);
+    else move(pos + by);
   }
 });
 if (live) {

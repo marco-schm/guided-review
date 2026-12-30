@@ -12,13 +12,21 @@ Use the trusted [inspector](../scripts/sandbox/debug.py) from a skill installati
 | Run and inspect both revisions | Record the same probe in two clean VMs. |
 | Execute a specific revision under a live debugger | Use live mode on that revision. Ask which revision if unclear. |
 
-A plain “debug this” never authorizes PR execution. If helpful, offer one concrete option, such as “Shall I run this input on the PR head in an isolated VM and open a live debugger at the write?” Wait. A request to see only measured data excludes simulation. Do not silently run an alternate mode, revision or input. On withdrawal stop the session and delete temporary material if requested.
+A plain “debug this” never authorizes PR execution. Only suggest a view under the [optional verification rules](../SKILL.md#optional-verification). If both execution and inspection would help with that specific gap, ask a single question such as “Shall I run this input on the PR head in an isolated VM and open a live debugger at the write?” Wait. A request to see only measured data excludes simulation. Do not silently run an alternate mode, revision or input. On withdrawal stop the session and delete temporary material if requested.
 
 ## Design for this location
 
-Identify the question the reviewer wants to answer, the decisive operation, a realistic caller and the observable consequence. Infer the runtime and build requirements from the reviewed revision. Reuse an existing prediction. Use minimal source ranges with original line numbers, the variables that distinguish the alternatives and an input that actually reaches the operation. For a comparison include a nearby control. Keep the code, stack and inspectable values visible. Let the reviewer navigate freely. Put optional guidance in a collapsed hint. Use the learner's language for the title, case descriptions, panels and explanations.
+Identify the question the reviewer wants to answer, the decisive operation, a realistic caller and the observable consequence. Infer the runtime and build requirements from the reviewed revision. Reuse an existing prediction. Use minimal source ranges with original line numbers, the variables that distinguish the alternatives and an input that actually reaches the operation. For a comparison include a nearby control. Start with a short guide. Keep the full code ranges, stack and inspectable values available in Free mode. Use the learner's language for the title, case descriptions, panels and explanations.
 
 Choose extra views by the actual data. For an alias, include object identities and the fields that can change. For a buffer, show only the relevant bytes and index or boundary. For a queue, consider a table of entries. Use a different arrangement for another question in the same language. Avoid a diagram when the reviewer needs to inspect runtime state. Never invent addresses, hidden fields, a thread order, a return value or an intermediate event. An observed array offset is different from a process address.
+
+## Guide attention one decision at a time
+
+Include a top-level guide by default. Omit it for an explicit free inspection. Each entry is authored for the learner and actual code location. Start just before the first surprising operation, let the learner predict one outcome, then check the consequence at the next relevant observation. Skip setup and repeated visits unless they teach something. One stop may suffice. Keep the question short, name the exact expression to inspect in look, and keep the explanation behind Explain. Use hint for one smaller clue. Make each step answerable from what is visible. If an assertion is outside the excerpt, include the relevant condition in the explanation. Never make a review verdict a prerequisite for continuing. Resume the review in chat.
+
+- A guide is an array of 1–24 objects. Each has question, look, explain and paths (zero to four dotted variable names in the top frame). Optionally add hint and highlight. Use a short literal highlight for an expression that occurs exactly once on the selected line. The inspector shows five lines around the focus and only those values. Including a captured buffer shows up to eight bytes near its configured cursor. Keep values short. Values over 80 characters have a compact preview. The learner can switch to Free for more context. Use the learner's language in all coach text.
+- Source and recording entries need case and point, matching a unique named observation in the trace. Pick a stable name for each stop in the probe. Returning from Free selects the nearest guided stop in the same case. Include a stop for each case you want to guide. For comparisons use aligned events, or select a single side with side set to base or head. Use an optional absolute focus line in that frame's excerpt to direct attention to a related expression. The highlight is a reading cue. Values still belong to the named observation. Anchor explanations in evidence and keep them conditional if outcomes are unknown. If the guide cannot align, the recording opens in Free mode. Do not retry the run automatically.
+- Live entries use site and line instead. Align them with the planned breakpoints. Actual pauses determine which question appears. No extra stepping, field expansion, memory reads or commands are triggered by guidance. Choose visible locals. An unplanned pause stays unannotated. Never describe a predicted branch as already observed.
 
 ## Choose a toolchain after consent
 
@@ -44,7 +52,17 @@ A source-only example follows. All values in this mode are explicitly labeled si
   "revision": "Supplied fragment",
   "sites": [{"file":"writer.c","first":18,"lines":["dst[i] = value;","++i;"]}],
   "views": [{"kind":"bytes","title":"Destination","paths":["dst"],"cursor":"i"}],
-  "hint": "Select the second byte and compare both stops.",
+  "guide": [
+    {"case":"write","point":"Before store","paths":["i","dst"],"highlight":"dst[i]",
+     "look":"Look at the index in dst[i]. The incoming byte is 66.",
+     "question":"Which byte will change?",
+     "hint":"The first offset is zero.",
+     "explain":"With i equal to 1, the assignment targets the second byte."},
+    {"case":"write","point":"After store","paths":["dst","i"],
+     "look":"Compare the second byte with i before ++i runs.",
+     "question":"Has the index advanced yet?",
+     "explain":"The store changed the second byte to 0x42. The next statement increments i."}
+  ],
   "traces": {"write":[
     {"point":"Before store","frames":[{"site":0,"line":18,"name":"write","vars":[
       {"name":"i","value":1},{"name":"dst","type":"char[2]","value":"A","bytes":[65,0]}]}]},
@@ -62,7 +80,7 @@ A source-only example follows. All values in this mode are explicitly labeled si
 
 Write the smallest probe that invokes the real code. Use runtime hooks, a test observer or minimal instrumentation in guest RAM. Record only observed values at named events. Keep the same program, inputs and semantic event names on both sides. Check line mappings in each revision. Never run a second copy of the changed logic as a substitute.
 
-Emit exactly one JSON line in the shape of the example's traces object, keyed by every requested case. Each case has 1–128 ordered points with 1–24 frames, innermost first. Frame site is the zero-based site index, line is an absolute source line, name identifies the frame and vars holds up to 80 entries. Each entry has a name and a scalar value. Optional type, children, address and bytes (1–256 unsigned integers) add detail. Keep total serial output under 128 KiB.
+Emit exactly one JSON line in the shape of the example's traces object, keyed by every requested case. Each case has 1–128 ordered points with 1–24 frames, innermost first. Frame site is the zero-based site index, line is an absolute source line, name identifies the frame and vars holds up to 80 entries. Each entry has a name and a scalar value. Optional type, children, address and bytes (1–256 unsigned integers) add detail. For an already formatted value such as a tuple, use {"name":"args","type":"tuple","value":"(None,)","format":"literal"} to display its exact text. Omit format for ordinary strings so their quotes remain visible. Keep total serial output under 128 KiB.
 
 The inspector compares the same observation ordinal in each case and flags the first differing point, frame name, value, type, byte sequence or missing observation. Addresses and code line shifts alone do not count. Use stable logical labels for identities across runs. When execution paths differ, inspect both traces before drawing a conclusion. A recording only supports navigation among captured points.
 
