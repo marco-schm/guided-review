@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Guided Review</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f3f6f7; --paper: white; --ink: #172436; --sub: #536274;
+    --rule: #d7dfe4; --tint: #def5ee; --accent: #006759; --on: white;
+    --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font: 15px/1.5 system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15191e; --paper: #1d232a; --ink: #f0f3f7; --sub: #b6c0cd;
+      --rule: #3a454e; --tint: #163d37; --accent: #83e5cb; --on: #072a25;
+    }
+  }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--bg); color: var(--ink); overflow-wrap: anywhere }
+  main { max-width: 1080px; margin: 5vh auto; padding: 0 20px }
+  header, nav, footer, .bar, #flow, #bytes, .modes, .context {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  }
+  header, nav, .bar, footer { justify-content: space-between }
+  header, nav { margin-bottom: 16px }
+  header, .bar, .context, footer { color: var(--sub); font-size: .88rem }
+  header strong, .label { font-weight: 650; color: var(--accent) }
+  h1 { font-size: clamp(1.3rem, 3vw, 1.8rem); margin: 0 0 18px; letter-spacing: -.03em }
+  article { background: var(--paper); border: 1px solid var(--rule); border-radius: 16px }
+  .context, .coach, footer { padding: 16px 20px }
+  .context b { background: var(--tint); color: var(--accent); border-radius: 6px; padding: 3px 8px }
+  .grid { display: grid; grid-template-columns: 1.22fr 1fr; border-block: 1px solid var(--rule) }
+  .grid section { min-width: 0; padding-block: 18px }
+  .bar { padding: 0 18px; margin-bottom: 14px }
+  .bar strong { color: var(--ink); font-weight: 600 }
+  #line { color: var(--accent); font-weight: 600 }
+  .code { border-right: 1px solid var(--rule) }
+  .row { display: grid; grid-template-columns: 4.5em 1fr; padding: 5px 13px 5px 0;
+    border-left: 3px solid transparent; font: 14px/1.6 var(--mono) }
+  .row small { color: var(--sub); text-align: right; padding-right: 1.2em; font-size: .9em; user-select: none }
+  .row code { white-space: pre-wrap; tab-size: 2; font-family: inherit; min-width: 0 }
+  .row.active { background: var(--tint); border-color: var(--accent) }
+  .row.active small { font-weight: bold; color: var(--accent) }
+  #state { padding: 0 18px }
+  #state > * + * { margin-top: 15px }
+  #flow { font-size: .9rem; gap: 5px }
+  #flow span { background: var(--bg); border-radius: 5px; padding: 4px 8px }
+  #bytes { font: 13px/1.6 var(--mono); gap: 5px }
+  #bytes b { width: 100%; font-weight: 500 }
+  #bytes span { min-width: 55px; border: 1px solid var(--rule); border-radius: 7px;
+    background: var(--bg); padding: 5px; white-space: pre; text-align: center }
+  #bytes .cursor { background: var(--tint); border-color: var(--accent); color: var(--accent); font-weight: bold }
+  dl { margin: 0; font: 14px/1.55 var(--mono) }
+  dl div { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; padding: 8px 0 }
+  dl div + div { border-top: 1px solid var(--rule) }
+  dt { color: var(--sub) }
+  dd { margin: 0; white-space: pre-wrap; font-weight: 600 }
+  .changed { color: var(--accent) }
+  .label { font-size: .87rem; margin-bottom: 4px }
+  p { margin: 0 }
+  #ask { font-weight: 600; margin-top: 7px }
+  details { margin-top: 10px; font-size: .94rem }
+  summary { cursor: pointer; color: var(--accent); width: fit-content }
+  button, select { font: 500 .94rem system-ui, sans-serif; color: var(--ink); cursor: pointer;
+    background: var(--paper); border: 1px solid var(--rule); border-radius: 9px;
+    padding: 9px 14px; min-height: 40px; max-width: 100% }
+  button:hover, select:hover { border-color: var(--accent) }
+  button:disabled { opacity: .5; cursor: default }
+  .modes { gap: 4px }
+  .modes button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: var(--tint) }
+  footer { border-top: 1px solid var(--rule); font-variant-numeric: tabular-nums }
+  #next { background: var(--accent); color: var(--on); border-color: var(--accent) }
+  [hidden] { display: none !important }
+  @media (max-width: 760px) {
+    main { padding: 0 10px; margin: 16px auto }
+    .grid { grid-template-columns: 1fr }
+    .code { border-right: 0; border-bottom: 1px solid var(--rule) }
+    .context, .coach, footer { padding: 12px }
+    .bar, #state { padding-inline: 12px }
+    .row { font-size: 12px; grid-template-columns: 3.8em 1fr }
+    button, select { min-height: 44px; padding-inline: 10px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header><strong>Guided Review · Replay</strong><span id="revision"></span></header>
+  <h1 id="title"></h1>
+  <nav>
+    <select id="cases"></select>
+    <div class="modes"><button id="guided"></button><button id="free"></button></div>
+  </nav>
+  <article>
+    <div class="context"><b id="evidence"></b><span id="context"></span></div>
+    <div class="grid">
+      <section class="code">
+        <div class="bar"><strong id="file"></strong><span id="line"></span></div>
+        <div id="source"></div>
+      </section>
+      <section>
+        <div class="bar"><strong id="heading"></strong></div>
+        <div id="state"></div>
+      </section>
+    </div>
+    <div class="coach" aria-live="polite">
+      <div class="label" id="label"></div>
+      <p id="note"></p>
+      <p id="ask"></p>
+      <details id="help"><summary id="hintLabel"></summary><p id="hint"></p></details>
+    </div>
+    <footer>
+      <button id="back"></button><span id="position" aria-live="polite"></span><button id="next"></button>
+    </footer>
+  </article>
+</main>
+<script type="application/json" id="lesson">LESSON_JSON</script>
+<script>
+  "use strict";
+  const el = (id) => document.getElementById(id);
+  const lesson = JSON.parse(el("lesson").textContent);
+  const german = lesson.lang === "de";
+  document.documentElement.lang = german ? "de" : "en";
+  const labels = german ? {
+    guided: "Geführt", free: "Frei", cases: "Eingabe", before: "Vor Zeile", after: "Nach Zeile",
+    example: "Gemessenes Beispiel", reported: "Gemeldete Werte", source: "Nur Codeanalyse",
+    heading: "Zustand", hintLabel: "Hinweis", review: "Zurück zum Review", note: "Beobachtung",
+    ask: "Vorhersage", back: "Zurück", next: "Weiter", reveal: "Auflösen", restart: "Von vorn",
+  } : {
+    guided: "Guided", free: "Free", cases: "Input", before: "Before line", after: "After line",
+    example: "Recorded example", reported: "Reported values", source: "Source only",
+    heading: "State", hintLabel: "Hint", review: "Back to the review", note: "Observation",
+    ask: "Predict", back: "Back", next: "Next", reveal: "Reveal", restart: "Restart",
+  };
+  function add(parent, tag, content) {
+    const node = document.createElement(tag);
+    if (content !== undefined) node.textContent = content;
+    parent.append(node);
+    return node;
+  }
+  function showState(step, previous) {
+    const state = el("state");
+    state.replaceChildren();
+    if (step.flow) {
+      const flow = add(state, "div");
+      flow.id = "flow";
+      step.flow.forEach((name, i) => {
+        if (i) flow.append(" → ");
+        add(flow, "span", name);
+      });
+    }
+    if (step.bytes) {
+      const bytes = add(state, "div");
+      bytes.id = "bytes";
+      add(bytes, "b", step.bytes.name);
+      step.bytes.data.forEach((byte, i) => {
+        const selected = i === step.bytes.cursor;
+        const hex = byte.toString(16).padStart(2, "0").toUpperCase();
+        const cell = add(bytes, "span", (selected ? "↓ " : "") + "+" + i + "\n0x" + hex + "\n" + byte);
+        if (selected) cell.className = "cursor";
+      });
+    }
+    if (step.values) {
+      const old = new Map(previous?.values);
+      const values = add(state, "dl");
+      for (const [name, value] of step.values) {
+        const row = add(values, "div");
+        add(row, "dt", name);
+        const changed = old.has(name) && old.get(name) !== value;
+        const cell = add(row, "dd", changed ? old.get(name) + " → " + value : value);
+        if (changed) cell.className = "changed";
+      }
+    }
+  }
+  const picker = el("cases");
+  picker.setAttribute("aria-label", labels.cases);
+  for (const run of lesson.cases) add(picker, "option", run.name);
+  picker.hidden = lesson.cases.length === 1;
+  for (const id of ["guided", "free", "hintLabel", "heading", "back"]) el(id).textContent = labels[id];
+  document.title = el("title").textContent = lesson.title;
+  el("revision").textContent = lesson.revision;
+  let guided = lesson.mode !== "free";
+  let position = 0;
+  function render() {
+    const run = lesson.cases[picker.selectedIndex];
+    const step = run.steps[position];
+    const site = lesson.sites[step.site];
+    const last = position === run.steps.length - 1;
+    const question = guided && step.ask;
+    el("guided").setAttribute("aria-pressed", String(guided));
+    el("free").setAttribute("aria-pressed", String(!guided));
+    el("evidence").textContent = labels[run.evidence];
+    el("context").textContent = run.name + " · " + run.context;
+    el("file").textContent = site.file;
+    el("line").textContent = labels[step.phase] + " " + step.line;
+    const source = el("source");
+    source.replaceChildren();
+    site.lines.forEach((line, i) => {
+      const row = add(source, "div");
+      row.className = site.first + i === step.line ? "row active" : "row";
+      add(row, "small", site.first + i);
+      add(row, "code", line);
+    });
+    showState(step, run.steps[position - 1]);
+    el("label").textContent = question ? (last ? labels.review : labels.ask) : labels.note;
+    el("note").textContent = step.note;
+    el("ask").hidden = !question;
+    el("ask").textContent = question || "";
+    el("help").open = false;
+    el("help").hidden = !question || !step.hint;
+    el("hint").textContent = step.hint || "";
+    el("position").textContent = (position + 1) + " / " + run.steps.length;
+    el("back").disabled = position === 0;
+    el("next").textContent = last ? labels.restart : question ? labels.reveal : labels.next;
+  }
+  picker.onchange = () => { position = 0; render(); };
+  el("guided").onclick = () => { guided = true; render(); };
+  el("free").onclick = () => { guided = false; render(); };
+  el("back").onclick = () => { position = Math.max(0, position - 1); render(); };
+  el("next").onclick = () => {
+    position = (position + 1) % lesson.cases[picker.selectedIndex].steps.length;
+    render();
+  };
+  render();
+</script>
+</body>
+</html>

@@ -54,6 +54,10 @@ Coach me through the supplied change. Ask one question and wait for my answer.
 
 This is a manual fallback. The host may have no access to the repository, scripts, PR metadata, or CI results. Treat the review as limited to the evidence you provide.
 
+## Optional offline replay
+
+On an explicit request for an interactive walkthrough, the agent can pipe a lesson to the [replay helper](../.agents/skills/guided-review/scripts/replay.mjs) with Node.js 20+. Keep the adjacent HTML template when copying it. The [replay guide](../.agents/skills/guided-review/references/replay.md) describes the input and evidence labels. The resulting local file contains source excerpts and selected values. Delete it after use. No web service or live debugger is required. When the host cannot write temporary files or display local HTML, the coach can walk through the same steps in chat.
+
 ## Verification scope
 
 During development, local discovery was verified with Claude Code, Codex, GitHub Copilot CLI, and Gemini CLI in a temporary project. The other entries are based on host documentation or installer support. The automated tests check the portable files and helpers without calling a model.

@@ -52,6 +52,32 @@ for (const host of [".agents", ".claude", ".github", ".gemini", ".cline"]) {
       });
       assert.match(output, /limit=0/);
 
+      const replay = pathToFileURL(join(installed, "scripts", "replay.mjs"));
+      const { renderReplay } = await import(replay.href);
+      const step = {
+        site: 0,
+        line: 42,
+        note: "Inspect the call.",
+        flow: ["caller", "worker"],
+      };
+      const html = await renderReplay({
+        title: "Worker handoff",
+        revision: "fragment",
+        sites: [{ file: "work.py", first: 42, lines: ["worker()"] }],
+        cases: [
+          {
+            name: "One task",
+            evidence: "source",
+            context: "Predicted from the supplied fragment",
+            steps: [
+              { ...step, phase: "before" },
+              { ...step, phase: "after" },
+            ],
+          },
+        ],
+      });
+      assert.match(html, /Worker handoff/);
+
       const reader = pathToFileURL(join(installed, "scripts", "pr.mjs"));
       const { parsePR } = await import(reader.href);
       assert.equal(
