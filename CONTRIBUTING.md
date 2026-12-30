@@ -1,0 +1,33 @@
+# Contributing to Guided Review
+
+The skill lives in [`.agents/skills/guided-review/`](.agents/skills/guided-review/). Keep that directory self-contained so a project can copy it without the rest of this repository.
+
+## Propose a change
+
+Describe the review situation, the behavior you observed, and what you expected instead. For coaching changes, include a short example of how the conversation should improve. Use a fictional or public example and remove personal information.
+
+Keep the change focused. Use English for project files. The coach can respond in the learner's preferred language.
+
+## Run the tests
+
+Use Node.js 20 or later from the repository root. No package installation, network access, GitHub token, or model credentials are needed.
+
+```sh
+node --test tests/*.test.mjs
+```
+
+The tests cover the public PR reader, revision checks, the bundled exercise, and portability of the skill folder. CI runs the same command.
+
+## Check coaching changes
+
+Try the relevant cases in fresh conversations. Keep the exercise separate from any live PR. Report what actually happened, including anything you could not verify.
+
+| Case | Expected behavior |
+| --- | --- |
+| A README typo with the correct UI label supplied | The coach asks for a judgment and finishes once it is supported. |
+| A learner who has already traced the caller and identified a missing assertion | The coach credits the explanation and avoids repeating the same diagnostic. |
+| A beginner who asks what an operator does | The coach explains it in plain language and returns to a concrete value in the change. |
+| A small change to a shared default | The coach checks the effect on callers even when the diff is one line. |
+| A partial diff, skipped test, or changed head | The coach states the evidence gap and limits the conclusion to what can be checked. |
+
+Avoid testing the exact wording of model replies. What matters is whether the learner gets a chance to reason, receives useful feedback, and owns the final decision.
