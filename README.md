@@ -79,6 +79,12 @@ The coach follows your reasoning into the caller, compares your prediction with 
 
 If you get stuck, ask for a hint or an explanation. The coach teaches the missing concept and returns to the code. If you have already explained the relevant behavior and justified your decision, it wraps up without another quiz.
 
+### Review Decision Challenge
+
+If your decision conflicts with the evidence, the coach asks one question about the trade-off. Suppose you approve because the tests pass, but you just traced a case where an edit can be lost. The coach points out the gap in the tests and asks what makes it reasonable to merge before a fix. If you want to block a change over a formatting preference, it asks which requirement makes that necessary.
+
+You can keep your decision. The coach records any unresolved concern separately. It can ask about a new finding without reopening a trade-off you already discussed.
+
 Ask for a **checkpoint** to resume later. The final summary separates what you established, what the coach explained, and what remains uncertain.
 
 ## Requirements and limits
