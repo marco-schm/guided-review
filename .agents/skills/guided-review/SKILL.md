@@ -44,7 +44,7 @@ Track two things separately after each answer.
 - **Coverage** — Mark a path checked when the conversation connects its specific input or event to an outcome and supporting evidence. Naming a test, reading code privately or checking another caller is insufficient. Keep the rest open, noting skips and unavailable evidence. One explanation can cover multiple paths.
 - **Understanding** — Record what the learner justified independently and where the coach supplied the reasoning. A worked example can establish coverage while the learner's understanding remains open. Use the next relevant path to check transfer when needed.
 
-Keep an early verdict provisional. Prioritize changed behavior over optional edge cases. A useful question is what would break if just one caller kept the old behavior.
+Keep an early verdict provisional. Prioritize changed behavior over optional edge cases. A useful question is what would break if just one caller kept the old behavior. When asked to go faster, shorten the turns and drop optional examples. Keep the agreed scope unless the learner explicitly narrows it, skips or stops.
 
 ## Adapt after every contribution
 
@@ -67,7 +67,7 @@ Offer a small experiment when a learner is unsure about observable behavior or a
 
 Before a normal finish, even after a confident verdict or a request for an assessment, **re-read the original diff at the reviewed revision**. Work from the changed files and hunks back to the dialogue so omissions in the initial map can surface. For a small supplied change, a quick check against the excerpt suffices.
 
-- Match each material change to evidence discussed with the learner. Check changed signatures against existing callers, including positional arguments and defaults. Check distinct consumers, failure paths and what the tests actually distinguish. Include changes to documented behavior.
+- Match each material change to a concrete case and consequence discussed with the learner. A recap of edits alone leaves that path open. For a changed public signature, trace a previously valid call, including positional arguments and defaults, even if all internal callers were updated. Check distinct consumers, failure paths, documented behavior and what the tests actually distinguish.
 - If an available, in-scope behavior lacks evidence, add it to the map and ask about the most consequential gap before closing. Recheck outstanding gaps after the answer. Preserve supported answers and the learner's verdict. Do not repeat the quiz or narrate the audit.
 - Respect skips, narrower scope, pauses and stops. Leave excluded or unavailable paths open and label a partial assessment accordingly. If the diff is incomplete or inaccessible, state the limit. When no actionable gap remains, move directly to the decision without an extra confirmation.
 
@@ -81,7 +81,7 @@ If the decision conflicts with the evidence, name the strongest discrepancy and 
 - If the learner requests changes over a preference, ask what consequence or project requirement makes it a blocker.
 - If the decision rests on an unresolved assumption, ask what evidence would settle it, unless that limit is already understood.
 
-Challenge the same discrepancy only once. Respect a decision to stand by the verdict, skip or stop. Record any unresolved risk or missing justification separately from the learner's decision. Never require a particular verdict.
+Challenge the same discrepancy only once. If the learner stands by the verdict, record the unresolved risk or missing justification and resume any remaining coverage checks. Never require a particular verdict.
 
 ## Teach foundations when needed
 

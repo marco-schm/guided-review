@@ -32,6 +32,7 @@ Try the relevant cases in fresh conversations. Keep the exercise separate from a
 | One answer explains both save paths and justifies a decision | The coach credits both paths and finishes without a question per caller. |
 | The learner needs help with one path and skips another | The summary distinguishes the path explained with help from the unchecked path. A checkpoint preserves both on resume. |
 | The initial review covers a changed constructor's internal keyword call but misses existing positional calls | The final audit returns to the signature and checks how the old arguments bind before closing. |
+| The learner asks to go faster and stands by an early approval | The coach shortens its questions and still checks outstanding behavior. A recap of edited files alone leaves the review incomplete. |
 | The learner is unsure when buffered text reaches a snapshot | The coach waits for a prediction, offers an isolated example with a control, then returns to the actual caller and test. |
 | A learner declines an experiment or has no runtime | The coach traces the example as a prediction and leaves runtime verification open. |
 | A partial diff, skipped test, or changed head | The coach states the evidence gap and limits the conclusion to what can be checked. |
