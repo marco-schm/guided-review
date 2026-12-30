@@ -62,6 +62,7 @@ Use guided-review to walk me through the practice case. I'm new to JavaScript.
 ## During a review
 
 - **Set the pace.** Ask for a hint or a shorter explanation. One well-supported answer can settle a small change. For larger changes, the coach checks for missed callers and failure paths before wrapping up.
+- **Compare real revisions.** Ask “Run this case on both versions in the sandbox.” The coach writes a focused test and runs it in two disposable VMs. See [supported environments](docs/compatibility.md#optional-vm-comparison).
 - **Replay a tricky step.** Ask “Show me this call in an interactive debugger.” The coach builds an [offline replay](.agents/skills/guided-review/references/replay.md) for that code only on request. Step through selected values, events or bytes with hints or explore freely.
 - **Test a prediction.** Explore a runtime detail with a small, isolated example. For the exercise above, run `node scripts/practice.mjs missing` from the installed skill folder. Try `zero` or `control` for comparison.
 - **Explain your decision.** If your conclusion conflicts with the evidence, the coach asks what justifies the trade-off. You can keep your decision.
@@ -69,9 +70,9 @@ Use guided-review to walk me through the practice case. I'm new to JavaScript.
 
 ## Access and limits
 
-The coaching conversation runs in your existing agent. Its permissions and data handling apply. The skill instructs it to leave the checkout untouched, avoid running PR code, and post nothing to GitHub. It cannot certify independent work or enforce merge rules. See [verification limits](docs/verification.md).
+The coaching conversation runs in your existing agent. Its permissions and data handling apply. The skill instructs it to leave the checkout untouched and post nothing to GitHub. It cannot certify independent work or enforce merge rules. See [verification limits](docs/verification.md).
 
-Requested replays use Node.js 20+ to write a temporary HTML file outside the checkout. They distinguish recorded examples, reported values and predictions from source.
+The coach may ask whether a comparison or replay would help. Each needs your explicit consent. The experimental [sandbox](.agents/skills/guided-review/references/sandbox.md) runs public GitHub PR code only inside VMs. Replays use Node.js 20+ to write a temporary HTML file outside the checkout. If tools are missing, the review continues in chat.
 
 The optional [public GitHub reader](.agents/skills/guided-review/scripts/pr.mjs) and [practice script](.agents/skills/guided-review/scripts/practice.mjs) require Node.js 20 or later. The reader uses unauthenticated requests and can inspect up to 200 files and 40,000 characters per patch. GitHub may omit patches.
 

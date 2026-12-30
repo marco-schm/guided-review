@@ -24,3 +24,5 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: node --test tests/*.test.mjs
+      - run: python3 -I -B tests/test_sandbox.py
+        if: matrix.node == 24

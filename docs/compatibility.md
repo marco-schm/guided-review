@@ -1,6 +1,6 @@
 # Using Guided Review across agents
 
-Guided Review follows the [Agent Skills specification](https://agentskills.io/specification). The [skill directory](../.agents/skills/guided-review) contains the instructions, the MIT license, a practice case, optional Node.js helpers, and optional Codex UI metadata. The coaching conversation does not depend on a particular model or CLI.
+Guided Review follows the [Agent Skills specification](https://agentskills.io/specification). The [skill directory](../.agents/skills/guided-review) contains the instructions, the MIT license, a practice case, optional helpers, and optional Codex UI metadata. The coaching conversation does not depend on a particular model or CLI.
 
 ## Choose a host
 
@@ -53,6 +53,18 @@ Coach me through the supplied change. Ask one question and wait for my answer.
 ```
 
 This is a manual fallback. The host may have no access to the repository, scripts, PR metadata, or CI results. Treat the review as limited to the evidence you provide.
+
+## Optional VM comparison
+
+This experimental helper is independent of the agent host. Use a trusted installation outside the revision under review. It needs Python 3.10+, curl, a running local Docker engine for Linux images, and the matching VM provider.
+
+| Host | VM provider | Verification |
+| --- | --- | --- |
+| macOS on Apple silicon | Apple Virtualization and Xcode command line tools | Tested with real PRs |
+| Linux x86-64 or ARM64 | QEMU system emulator for the host architecture with accessible KVM | Command construction tested |
+| Windows x86-64 | QEMU system emulator with Windows Hypervisor Platform (WHPX) | Command construction tested |
+
+After consent the host downloads a pinned Alpine kernel, pulls pinned runtime images into the Docker cache and fetches two public source ZIPs. Docker supplies runtime files only. Each revision runs in its own offline Linux VM. Supported probes currently use Python 3.12 or Node.js 22 and must work without installing dependencies. The guest has no shared host folders or network adapter. Missing tools, unsupported builds and failed runs leave runtime behavior unverified. There is no host or software-emulation fallback. See the [sandbox guide](../.agents/skills/guided-review/references/sandbox.md).
 
 ## Optional offline replay
 

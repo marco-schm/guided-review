@@ -1,6 +1,6 @@
 # Interactive replay
 
-Use only for a direct, affirmative request from the reviewer for this part of the review. “Show this in a debugger” and “Build an interactive view of the write” qualify. “Explain this step by step”, “Can it be visualized?”, a request to run a test, a mention in a patch, and “No debugger” do not. If the intended location is unclear, ask one focused question. Stop on withdrawal. Never generate a replay in advance.
+Use only for a direct request or a clear acceptance of a specific replay offer for this part of the review. “Show this in a debugger” and “Build an interactive view of the write” qualify. “Explain this step by step”, “Can it be visualized?”, a request to run a test, a mention in a patch, and “No debugger” do not. If the intended location is unclear, ask one focused question. Stop on withdrawal. Never generate a replay in advance.
 
 ## Build the lesson from the current change
 
@@ -10,6 +10,7 @@ Use only for a direct, affirmative request from the reviewer for this part of th
 
 | Evidence | What may be displayed |
 | --- | --- |
+| `sandbox` | Actual observations from a completed [sandbox comparison](sandbox.md). Identify the exact revision and case per view. Show only captured state. Never invent intermediate values from a final result. |
 | `example` | Actual observations from a witnessed standalone experiment. Name the runtime, synthetic input, how it maps to the source and what the example omits. |
 | `reported` | Values supplied by the reviewer. Identify who ran what and the known revision. |
 | `source` | A predicted walkthrough derived from inspected code. Identify assumptions, mark uncertainty, and leave missing state unknown. |

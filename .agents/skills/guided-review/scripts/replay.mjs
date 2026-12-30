@@ -41,8 +41,8 @@ function validate(lesson) {
     check(
       text(run?.name) &&
         text(run.context) &&
-        ["example", "reported", "source"].includes(run.evidence),
-      "Specify a case name, context and evidence (example, reported or source).",
+        ["sandbox", "example", "reported", "source"].includes(run.evidence),
+      "Specify a case name, context and evidence (sandbox, example, reported or source).",
     );
     check(
       list(run.steps, 24) && run.steps.length >= 2,

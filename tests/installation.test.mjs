@@ -78,6 +78,11 @@ for (const host of [".agents", ".claude", ".github", ".gemini", ".cline"]) {
       });
       assert.match(html, /Worker handoff/);
 
+      for (const name of ["compare.py", "backend.py", "ramdisk.py", "guest.py",
+        "init.sh", "boot.swift", "guest.plist"]) {
+        assert.ok((await stat(join(installed, "scripts", "sandbox", name))).isFile());
+      }
+
       const reader = pathToFileURL(join(installed, "scripts", "pr.mjs"));
       const { parsePR } = await import(reader.href);
       assert.equal(

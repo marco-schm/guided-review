@@ -121,6 +121,15 @@ test("new sites, inputs and observations stay data, including literal markup", a
   );
 });
 
+test("a requested replay can label sandbox observations separately", async () => {
+  const lesson = structuredClone(example);
+  lesson.cases[0].evidence = "sandbox";
+  lesson.cases[0].context = "Head run, case one";
+  const page = await renderReplay(lesson);
+  assert.deepEqual(payload(page), lesson);
+  assert.match(page, /PR run in VM/);
+});
+
 test("incomplete evidence, invalid source anchors and impossible bytes are rejected", async () => {
   for (const fields of [
     { site: 4 },

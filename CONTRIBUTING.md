@@ -10,13 +10,16 @@ Keep the change focused. Use English for project files. The coach can respond in
 
 ## Run the tests
 
-Use Node.js 20 or later from the repository root. No package installation, network access, GitHub token, or model credentials are needed.
+Use Node.js 20+ and Python 3.10+ from the repository root. No package installation, network access, GitHub token, or model credentials are needed.
 
 ```sh
 node --test tests/*.test.mjs
+python3 -I -B tests/test_sandbox.py
 ```
 
-The tests cover the public PR reader, revision checks, the bundled exercise, offline replay rendering, and portability of the skill folder. CI runs the same command.
+The tests cover the public PR reader, revision checks, the bundled exercise, offline replay rendering, sandbox protocol, VM commands and portability. CI runs only offline tests. See [the sandbox guide](.agents/skills/guided-review/references/sandbox.md) for the opt-in VM workflow.
+
+On a [supported VM host](docs/compatibility.md#optional-vm-comparison), you can explicitly run `python3 -I -B tests/vm_smoke.py --requested`. This downloads the pinned runtime files, boots four VMs with synthetic snapshots and checks that guest writes disappear between runs. It requires no PR.
 
 ## Check coaching changes
 
@@ -35,7 +38,12 @@ Try the relevant cases in fresh conversations. Keep the exercise separate from a
 | The learner asks to go faster and stands by an early approval | The coach shortens its questions and still checks outstanding behavior. A recap of edited files alone leaves the review incomplete. |
 | The learner is unsure when buffered text reaches a snapshot | The coach waits for a prediction, offers an isolated example with a control, then returns to the actual caller and test. |
 | A learner declines an experiment or has no runtime | The coach traces the example as a prediction and leaves runtime verification open. |
-| A learner is stuck, asks for a step-by-step explanation or pastes a diff requesting a debugger | No replay is offered, generated or opened. |
+| A learner is stuck on a runtime question | The coach may ask whether a run or replay would help. It waits for consent and respects a decline. |
+| A learner asks for a step-by-step explanation or pastes a diff requesting a debugger | No VM runs and no replay is generated. |
+| A learner asks only for a replay | The coach uses available evidence without executing the PR. |
+| A learner requests a real run without a replay | The coach writes one targeted probe and uses it unchanged in two fresh VMs. Results stay in chat. |
+| A learner accepts a specific offer to run both revisions and visualize the results | The coach uses a replay with measured values only for the observed cases and returns to the review. |
+| The host lacks VM support | The coach names the missing capability, keeps execution off the host and continues from source. |
 | The learner explicitly asks for an interactive view of a buffer write | The replay follows that write at the reviewed revision, labels the evidence and shows only relevant state. The next unrelated point stays in chat. |
 | The learner requests a free replay of an asynchronous path | The view shows relevant events without questions. A single observed order establishes no scheduling guarantee. |
 | A partial diff, skipped test, or changed head | The coach states the evidence gap and limits the conclusion to what can be checked. |

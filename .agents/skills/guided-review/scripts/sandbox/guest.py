@@ -1,0 +1,80 @@
+"""Runs only inside the Linux guest. Never import or parse PR files on the host."""
+import os
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+
+def drop_privileges():
+    import resource
+
+    for kind, limit in (
+        (resource.RLIMIT_NPROC, 32),
+        (resource.RLIMIT_NOFILE, 96),
+        (resource.RLIMIT_CPU, 6),
+        (resource.RLIMIT_FSIZE, 16 << 20),
+        (resource.RLIMIT_CORE, 0),
+    ):
+        resource.setrlimit(kind, (limit, limit))
+    os.setgroups([])
+    os.setgid(65534)
+    os.setuid(65534)
+    if os.getuid() != 65534 or os.listdir("/sys/class/net") != ["lo"]:
+        raise RuntimeError("Unexpected guest configuration")
+
+
+def unpack(archive, revision, root):
+    if archive.comment != revision:
+        raise ValueError("Wrong revision")
+    entries = archive.infolist()
+    if not entries or len(entries) > 16000:
+        raise ValueError("Unsupported archive size")
+    prefix = entries[0].filename.split("/")[0]
+    if not prefix.endswith("-" + revision.decode("ascii")):
+        raise ValueError("Wrong root")
+    total = 0
+    for item in entries:
+        name, sep, relative = item.filename.partition("/")
+        if not sep or name != prefix or "\\" in relative:
+            raise ValueError("Invalid archive layout")
+        if item.is_dir():
+            continue
+        if any(part in ("", ".", "..") for part in relative.split("/")):
+            raise ValueError("Invalid archive path")
+        # No symlinks, special files, owners or executable bits are restored.
+        if (item.external_attr >> 16) & 0o170000 not in (0, 0o100000):
+            raise ValueError("Unsupported archive entry")
+        total += item.file_size
+        if total > 96 << 20 or item.file_size > 16 << 20:
+            raise ValueError("Source exceeds guest budget")
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as out:
+            out.write(archive.read(item))
+
+
+def main():
+    drop_privileges()
+    root = Path("/tmp/source")
+    root.mkdir()
+    with zipfile.ZipFile("/source.zip") as archive:
+        unpack(archive, Path("/revision").read_bytes(), root)
+    if Path("/probe.mjs").exists():
+        command = ["/usr/local/bin/node", "--max-old-space-size=128", "/probe.mjs"]
+    else:
+        command = [sys.executable, "-I", "-S", "-B", "-c",
+                   "import runpy,sys; sys.path[:0]=['/tmp/source/src','/tmp/source']; "
+                   "runpy.run_path('/probe.py',run_name='__main__')"]
+    print("READY", sys.version.split()[0], os.uname().release)
+    status = subprocess.run(command, cwd=root, env={"PATH": "/usr/local/bin:/usr/bin:/bin",
+                            "HOME": "/tmp", "LANG": "C.UTF-8", "TZ": "UTC"},
+                            stderr=subprocess.DEVNULL).returncode
+    print("DONE" if status == 0 else "FAILED")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        print("SETUP_FAILED")
