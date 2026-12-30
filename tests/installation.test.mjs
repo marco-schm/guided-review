@@ -79,7 +79,8 @@ for (const host of [".agents", ".claude", ".github", ".gemini", ".cline"]) {
       assert.match(html, /Worker handoff/);
 
       for (const name of ["compare.py", "backend.py", "ramdisk.py", "guest.py",
-        "init.sh", "boot.swift", "guest.plist"]) {
+        "init.sh", "boot.swift", "guest.plist", "inspection.py", "debug.py",
+        "dap.py", "inspector.html", "inspector.js"]) {
         assert.ok((await stat(join(installed, "scripts", "sandbox", name))).isFile());
       }
 

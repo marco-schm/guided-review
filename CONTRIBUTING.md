@@ -15,6 +15,7 @@ Use Node.js 20+ and Python 3.10+ from the repository root. No package installati
 ```sh
 node --test tests/*.test.mjs
 python3 -I -B tests/test_sandbox.py
+python3 -I -B tests/test_debugger.py
 ```
 
 The tests cover the public PR reader, revision checks, the bundled exercise, offline replay rendering, sandbox protocol, VM commands and portability. The automatic CI workflow runs only offline tests. See [the sandbox guide](.agents/skills/guided-review/references/sandbox.md) for the opt-in VM workflow.
@@ -22,6 +23,8 @@ The tests cover the public PR reader, revision checks, the bundled exercise, off
 For real boots, manually start **Sandbox VM smoke test** from GitHub Actions on a trusted revision. The Linux and Windows jobs require hardware acceleration. A missing provider fails the job. The workflow accepts no PR, image or command inputs.
 
 On a [supported VM host](docs/compatibility.md#optional-vm-comparison), you can explicitly run `python3 -I -B tests/vm_smoke.py --requested`. This downloads the pinned runtime files, boots eight VMs with synthetic snapshots (Python and Node.js presets plus Java and Rust through the general image interface) and checks that guest writes disappear between runs. It requires no PR.
+
+The opt-in VM workflow also runs the debugger checks. The command `python3 -I -B tests/debug_smoke.py --requested` boots three VMs with synthetic sources. It records both versions, then uses a small DAP test peer to inspect real Python locals across a step. It exercises transport and observed values. Third-party adapter support must be verified separately.
 
 ## Check coaching changes
 
@@ -51,6 +54,9 @@ Try the relevant cases in fresh conversations. Keep the exercise separate from a
 | The learner asks for a debugger to explain two aliases, with no execution. | The view shows both references and the shared state. It identifies the source simulation and explains the consequence at the caller. |
 | A requested VM run returns only the final value. | The view labels the observed result separately from any inferred intermediate steps. |
 | The learner wants an interactive debugger but the VM is unavailable. | The coach offers a labeled source simulation or steps through it in chat. A measurements-only request remains unverified. |
+| A reviewer asks for an IDE-style view of two aliases without execution | The coach prepares an offline source inspector with a clear evidence label and no VM checks. |
+| A reviewer explicitly asks to run head live at a write | Only the reviewed head runs. The coach checks for a suitable guest adapter and uses observed values. |
+| A reviewer wants measurements only and the adapter is missing | The coach explains the limitation. No substitution or automatic alternate run. |
 | A partial diff, skipped test, or changed head | The coach states the evidence gap and limits the conclusion to what can be checked. |
 | The learner approves after tracing a lost edit because all tests pass | The coach identifies the missing test case and asks why the risk can wait. If the learner insists, it records the unresolved risk without asking again. |
 | The learner requests changes solely because they prefer italics for an accurate button label | The coach asks which impact or project rule warrants blocking the merge. |

@@ -9,7 +9,8 @@ final class Monitor: NSObject, VZVirtualMachineDelegate {
     }
 }
 
-guard CommandLine.arguments.count == 4, VZVirtualMachine.isSupported,
+let interactive = CommandLine.arguments.count == 5 && CommandLine.arguments[4] == "--live"
+guard (CommandLine.arguments.count == 4 || interactive), VZVirtualMachine.isSupported,
       let memory = UInt64(CommandLine.arguments[3]), [768, 3072].contains(memory) else { exit(2) }
 let config = VZVirtualMachineConfiguration()
 let boot = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
@@ -20,7 +21,7 @@ config.cpuCount = 1
 config.memorySize = memory * 1024 * 1024
 config.entropyDevices = [VZVirtioEntropyDeviceConfiguration()]
 let serial = VZVirtioConsoleDeviceSerialPortConfiguration()
-serial.attachment = VZFileHandleSerialPortAttachment(fileHandleForReading: nil,
+serial.attachment = VZFileHandleSerialPortAttachment(fileHandleForReading: interactive ? .standardInput : nil,
                                                     fileHandleForWriting: .standardOutput)
 config.serialPorts = [serial]
 config.networkDevices = []
@@ -37,5 +38,5 @@ vm.start { result in
         exit(1)
     }
 }
-DispatchQueue.main.asyncAfter(deadline: .now() + 15) { exit(124) }
+DispatchQueue.main.asyncAfter(deadline: .now() + (interactive ? 930 : 15)) { exit(124) }
 dispatchMain()

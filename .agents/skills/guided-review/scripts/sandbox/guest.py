@@ -55,6 +55,14 @@ def unpack(archive, revision, root):
 
 
 def main():
+    debug = None
+    if Path("/debug.json").exists():
+        import json
+        debug = json.loads(Path("/debug.json").read_bytes())
+        if debug["live"]:
+            # Preserve DAP byte counts, CRLF framing and both directions of the console.
+            import tty
+            tty.setraw(0)
     shell = Path("/tools").is_dir()
     if shell:
         # Load the bootstrap dependencies before leaving the Python root.
@@ -79,6 +87,17 @@ def main():
                    "import runpy,sys; sys.path[:0]=['/tmp/source/src','/tmp/source']; "
                    "runpy.run_path('/probe.py',run_name='__main__')"]
     print("READY", sys.version.split()[0], os.uname().release)
+    if debug:
+        # Read only requested ranges from the unpacked revision, before running the probe.
+        excerpts = []
+        for site in debug["sites"]:
+            lines = (root / site["file"]).read_text(encoding="utf-8").splitlines()
+            start = site["first"] - 1
+            excerpts.append(lines[start:start + site["count"]])
+        data = json.dumps(excerpts, ensure_ascii=True)
+        if len(data) > 65536:
+            raise ValueError("Excerpt too large")
+        print(data, flush=True)
     status = subprocess.run(command, cwd=root, env={"PATH": "/usr/local/bin:/usr/bin:/bin",
                             "HOME": "/tmp", "LANG": "C.UTF-8", "TZ": "UTC"},
                             stderr=subprocess.DEVNULL).returncode

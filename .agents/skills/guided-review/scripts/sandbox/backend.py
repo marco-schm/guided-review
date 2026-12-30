@@ -189,7 +189,7 @@ class Backend:
         return capture(self.command(folder), folder, timeout=timeout)
 
 
-def capture(command, folder, timeout=20):
+def capture(command, folder, timeout=20, *, limit=OUTPUT_LIMIT):
     # Windows pipes cannot be polled with select(). Kill the VM on overrun
     # even if it never writes to the serial port.
     env = {"SystemRoot": os.environ["SystemRoot"]} if os.name == "nt" else {}
@@ -198,8 +198,8 @@ def capture(command, folder, timeout=20):
         timer = threading.Timer(timeout, child.kill)
         timer.start()
         try:
-            output = child.stdout.read(OUTPUT_LIMIT + 1)
-            if len(output) > OUTPUT_LIMIT:
+            output = child.stdout.read(limit + 1)
+            if len(output) > limit:
                 raise ValueError("Guest output exceeded the limit")
             if child.wait() != 0:
                 raise ValueError("VM failed or timed out")

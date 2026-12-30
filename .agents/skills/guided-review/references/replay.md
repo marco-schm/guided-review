@@ -2,6 +2,8 @@
 
 Use only for a direct request or a clear acceptance of a specific replay offer for this part of the review. “Show this in a debugger” and “Build an interactive view of the write” qualify. “Explain this step by step”, “Can it be visualized?”, a request to run a test, a mention in a patch, and “No debugger” do not. If the intended location is unclear, ask one focused question. Stop on withdrawal. Never generate a replay in advance.
 
+For a debugger with inspectable variables, recorded VM comparisons or live stepping, use the [inspector guide](debugger.md). The instructions below apply to the offline walkthrough renderer.
+
 ## Design around the reviewer's question
 
 Use these prompts to design the experience privately. Do not turn them into a questionnaire, a checklist for the learner or a fixed sequence of screens.

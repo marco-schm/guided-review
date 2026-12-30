@@ -30,6 +30,8 @@ jobs:
           docker version --format '{{.Server.Os}}'
       - name: Verify clean boots for presets and on-demand toolchains
         run: python3 -I -B tests/vm_smoke.py --requested
+      - name: Verify recorded traces and live debugging in VMs
+        run: python3 -I -B tests/debug_smoke.py --requested
 
   windows:
     name: Windows x64 / WHPX
@@ -71,3 +73,5 @@ jobs:
           "$env:ProgramFiles\qemu" >> $env:GITHUB_PATH
       - name: Verify clean boots for presets and on-demand toolchains
         run: python -I -B tests/vm_smoke.py --requested
+      - name: Verify recorded traces and live debugging in VMs
+        run: python -I -B tests/debug_smoke.py --requested

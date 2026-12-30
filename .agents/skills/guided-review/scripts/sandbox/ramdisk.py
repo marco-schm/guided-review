@@ -6,7 +6,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 
-def pack(folder, runtime, probe, snapshot, revision):
+def pack(folder, runtime, probe, snapshot, revision, *, debug=None):
     with (folder / "guest.cpio").open("wb") as out:
         def entry(name, mode, data=b"", major=0, minor=0):
             name = name.encode() + b"\0"
@@ -72,6 +72,8 @@ def pack(folder, runtime, probe, snapshot, revision):
         entry("dev/console", stat.S_IFCHR | 0o600, b"", 5, 1)
         entry("dev/null", stat.S_IFCHR | 0o666, b"", 1, 3)
         entry("dev/urandom", stat.S_IFCHR | 0o666, b"", 1, 9)
+        if debug is not None:
+            entry("debug.json", stat.S_IFREG | 0o444, debug)
         entry("init", stat.S_IFREG | 0o755, (HERE / "init.sh").read_bytes().replace(b"\r\n", b"\n"))
         entry("guest.py", stat.S_IFREG | 0o444, (HERE / "guest.py").read_bytes())
         probe_name = {"python": "probe.py", "node": "probe.mjs"}.get(runtime, "probe.sh")

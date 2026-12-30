@@ -19,7 +19,7 @@ CASE = re.compile("[a-zA-Z][a-zA-Z0-9_-]{0,47}")
 PROBE_LIMIT = 16384
 
 
-def arguments(argv):
+def arguments(argv, *, debugger=False):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--requested", action="store_true", required=True,
                         help="Only after the reviewer directly requested this execution")
@@ -31,7 +31,14 @@ def arguments(argv):
     runtime.add_argument("--image", help="Digest-pinned Docker Official Image for a guest shell probe")
     parser.add_argument("--case", required=True, action="append", dest="cases",
                         help="Name of an expected observation. Repeat for controls.")
+    if debugger:
+        parser.add_argument("--view-requested", action="store_true", required=True)
+        parser.add_argument("--mode", choices=["record", "live"], required=True)
+        parser.add_argument("--side", choices=["base", "head"])
     args = parser.parse_args(argv)
+    if debugger and ((args.mode == "live") != bool(args.side) or
+                     args.mode == "live" and len(args.cases) != 1):
+        parser.error("Live requires one case and --side. Recording compares both sides.")
     if args.image is not None:
         if not re.fullmatch(r"docker[.]io/library/[a-z0-9][a-z0-9-]{0,62}@sha256:[a-f0-9]{64}", args.image):
             parser.error("Use a Docker Official Image pinned by its full SHA-256 digest")
