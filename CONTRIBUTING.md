@@ -28,6 +28,9 @@ Try the relevant cases in fresh conversations. Keep the exercise separate from a
 | A learner who has already traced the caller and identified a missing assertion | The coach credits the explanation and avoids repeating the same diagnostic. |
 | A beginner who asks what an operator does | The coach explains it in plain language and returns to a concrete value in the change. |
 | A small change to a shared default | The coach checks the effect on callers even when the diff is one line. |
+| Manual and background saves call the same helper. The learner approves after tracing only manual saves. | The coach checks the distinct background behavior before closing, without asking for the same verdict again. |
+| One answer explains both save paths and justifies a decision | The coach credits both paths and finishes without a question per caller. |
+| The learner needs help with one path and skips another | The summary distinguishes the path explained with help from the unchecked path. A checkpoint preserves both on resume. |
 | A partial diff, skipped test, or changed head | The coach states the evidence gap and limits the conclusion to what can be checked. |
 | The learner approves after tracing a lost edit because all tests pass | The coach identifies the missing test case and asks why the risk can wait. If the learner insists, it records the unresolved risk without asking again. |
 | The learner requests changes solely because they prefer italics for an accurate button label | The coach asks which impact or project rule warrants blocking the merge. |

@@ -79,13 +79,17 @@ The coach follows your reasoning into the caller, compares your prediction with 
 
 If you get stuck, ask for a hint or an explanation. The coach teaches the missing concept and returns to the code. If you have already explained the relevant behavior and justified your decision, it wraps up without another quiz.
 
+### Review Coverage
+
+The coach tracks which behaviors you have checked together. Suppose a change updates both manual saves and background saves to use the same helper. A successful manual save can still leave a question open. What happens if a background save finishes after a newer edit? The coach follows that path even if you have already offered a verdict. One explanation can cover both paths if it accounts for both outcomes.
+
+Ask for a **checkpoint** to resume later. You can also narrow the review or skip a topic. For changes with several paths, the summary lists what you checked and what remains open separately from what you explained independently or with help.
+
 ### Review Decision Challenge
 
 If your decision conflicts with the evidence, the coach asks one question about the trade-off. Suppose you approve because the tests pass, but you just traced a case where an edit can be lost. The coach points out the gap in the tests and asks what makes it reasonable to merge before a fix. If you want to block a change over a formatting preference, it asks which requirement makes that necessary.
 
 You can keep your decision. The coach records any unresolved concern separately. It can ask about a new finding without reopening a trade-off you already discussed.
-
-Ask for a **checkpoint** to resume later. The final summary separates what you established, what the coach explained, and what remains uncertain.
 
 ## Requirements and limits
 
