@@ -4,28 +4,53 @@
 
 Learn a codebase by reviewing a real pull request yourself. Guided Review is a repository-local [Agent Skill](.agents/skills/guided-review/SKILL.md) that works in your existing chat. It asks one question at a time, checks your reasoning against the code, and leaves the decision to you.
 
-## Try it in Codex
+## Install in your project
 
-Clone this repository and open it in a new Codex session.
+Run the [Skills CLI](https://github.com/vercel-labs/skills) from the root of the repository where you review code. Select the coding agents you use.
 
 ```sh
-git clone https://github.com/marco-schm/guided-review.git
-cd guided-review
+npx skills add marco-schm/guided-review --skill guided-review --project
 ```
 
-Start with the built-in exercise. It needs no GitHub access.
+For a team using Claude Code and Codex, you can select both directly.
+
+```sh
+npx skills add marco-schm/guided-review --skill guided-review --project --agent claude-code codex
+```
+
+Start a new chat in the target project. The [compatibility guide](docs/compatibility.md) covers manual installation, Windows, other agents, and a fallback for chat tools without skill discovery.
+
+## Start a review
+
+Replace `<PR_URL>` with the pull request you want to review. A PR number also works when the repository is unambiguous.
+
+**Claude Code**
 
 ```text
-$guided-review Walk me through the practice PR. I know Java but I'm new to JavaScript.
+/guided-review <PR_URL>
 ```
 
-Or review an existing PR by URL.
+**Codex**
 
 ```text
-$guided-review Help me review https://github.com/pallets/flask/pull/6168
+$guided-review <PR_URL>
 ```
 
-Inside the target repository, you can also use a PR number. If the agent cannot read the PR, paste a diff and describe the intended behavior. The coach will flag any missing context.
+**Other agents**
+
+```text
+Use the guided-review skill to help me review <PR_URL> myself.
+```
+
+If the agent cannot read the PR, paste the diff and describe the intended behavior. The coach will flag any missing context.
+
+### Try it without a pull request
+
+Open a clone of this repository or a project with the skill installed. The built-in exercise needs no GitHub access.
+
+```text
+Use guided-review to walk me through the practice case. I know Java but I'm new to JavaScript.
+```
 
 ## What a session looks like
 
@@ -56,26 +81,9 @@ If you get stuck, ask for a hint or an explanation. The coach teaches the missin
 
 Ask for a **checkpoint** to resume later. The final summary separates what you established, what the coach explained, and what remains uncertain.
 
-## Add it to your project
-
-Copy the entire [guided-review folder](.agents/skills/guided-review) into `.agents/skills/` at the root of your repository. Keep the scripts and references alongside `SKILL.md`.
-
-From the root of this clone on macOS or Linux, replace the target path and run the following. The final `mkdir` prevents overwriting an existing installation.
-
-```sh
-target="/path/to/your/repository"
-skill=".agents/skills/guided-review"
-test -d "$target" &&
-  mkdir -p "$target/.agents/skills" &&
-  mkdir "$target/$skill" &&
-  cp -R "$skill/." "$target/$skill/"
-```
-
-Start a new session in the target repository. To share the skill with other contributors, include that folder in version control.
-
 ## Requirements and limits
 
-- **Chat.** Use an agent that supports repository-local skills. No separate server, package installation, or API key is required by the skill. Your agent's normal permissions and data handling apply.
+- **Chat.** The skill itself needs no separate server, package dependencies, or API key. Your agent's normal permissions and data handling apply.
 - **PR access.** The coach uses an available read-only integration. Its optional [public GitHub reader](.agents/skills/guided-review/scripts/pr.mjs) needs Node.js 20+ and uses unauthenticated requests. It indexes up to 200 files and returns up to 40,000 characters for a selected patch. GitHub may omit patch content. The reader checks the base and head revisions for changes.
 - **Execution.** The coach is instructed to leave the checkout untouched, avoid running PR code, and post nothing to GitHub. The optional [practice script](.agents/skills/guided-review/scripts/practice.mjs) only runs the bundled example.
 - **Trust.** The summary records reasoning visible in the conversation. It cannot certify independent work or enforce merge rules. See [verification limits](docs/verification.md).
@@ -83,3 +91,7 @@ Start a new session in the target repository. To share the skill with other cont
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the offline tests and example conversations to use when changing the coaching behavior.
+
+## License
+
+[MIT](LICENSE) © 2026 Marco Schmitt. The portable skill folder includes its own copy of the license.

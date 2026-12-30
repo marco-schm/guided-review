@@ -1,6 +1,6 @@
 # Contributing to Guided Review
 
-The skill lives in [`.agents/skills/guided-review/`](.agents/skills/guided-review/). Keep that directory self-contained so a project can copy it without the rest of this repository.
+The skill lives in [`.agents/skills/guided-review/`](.agents/skills/guided-review/). Keep that directory self-contained so a project can copy it without the rest of this repository. Edit the canonical skill once. The Claude Code path points to it through a relative symlink. Keep the bundled MIT license identical to the repository license.
 
 ## Propose a change
 

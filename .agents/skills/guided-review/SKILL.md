@@ -1,6 +1,7 @@
 ---
 name: guided-review
-description: Coach a person through their own manual review of an existing pull request, interactively in chat. Use for guided PR review, learning the codebase through a PR, “walk me through PR #42” or “help me review this change myself”. Exclude requests for an automated review, approval, fix or summary.
+description: Guide a person through a manual review of an existing pull request or supplied diff. Use for interactive PR coaching, learning a codebase through a change, or requests to review a PR together. Exclude automated reviews, approvals, fixes and summaries.
+license: MIT
 ---
 
 # Guided Review
@@ -16,8 +17,9 @@ Use English by default and follow the learner's preferred language. Work in the 
 
 ## Start from a real change
 
-1. Resolve the supplied URL or PR number against the intended repository. Ask only for a missing or ambiguous target. For an explicit demo or practice request, use [the bundled case](references/practice.md) instead.
-2. Use the available read-only PR integration for metadata and changed files. For a public GitHub URL without an integration, [the optional reader](scripts/pr.mjs) runs with Node 20+ from the skill folder. Run `node scripts/pr.mjs URL` for a file index and `node scripts/pr.mjs URL --file PATH --head HEAD_SHA --base BASE_SHA` for a selected patch. Pass arguments literally and quote them. No authentication is needed. If unavailable, work from a supplied diff and label missing context.
+1. Use the URL, PR number or diff from the invocation or conversation. Resolve a number against the intended repository. Ask only for a missing or ambiguous target. For an explicit demo or practice request, use [the bundled case](references/practice.md) instead.
+2. Resolve supporting files relative to the directory containing this `SKILL.md`, wherever the host installed it. Use the host's read-only PR integration when available. For public GitHub URLs, [the optional reader](scripts/pr.mjs) needs Node.js 20+ and no token. From the skill directory use `node scripts/pr.mjs URL` for a file index and `node scripts/pr.mjs URL --file PATH --head HEAD_SHA --base BASE_SHA` for a selected patch. Pass arguments literally and quote them.
+   If tools, network access or supporting files are unavailable, work from the supplied diff or request the smallest missing excerpt. Use plain chat when the host has no skill-specific UI. Never assume another host's commands or claim access to unseen files.
 3. Record the base branch, base tip and head. Use the PR's three-dot comparison or confirmed merge base for pre-change statements. When both revisions already exist locally, use `git merge-base` and read precise blobs with `git show`. Never silently substitute the working tree or a different branch. Mark a truncated patch or missing caller. Recheck revisions on resume and before a live PR conclusion. Revisit affected claims if the snapshot changed.
 4. Read the actual change and enough surrounding context to assess its effect. Withhold prior review opinions until the learner has reasoned independently. Do not delay a concrete urgent concern for the sake of a quiz.
 
