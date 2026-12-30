@@ -9,14 +9,15 @@ final class Monitor: NSObject, VZVirtualMachineDelegate {
     }
 }
 
-guard CommandLine.arguments.count == 3, VZVirtualMachine.isSupported else { exit(2) }
+guard CommandLine.arguments.count == 4, VZVirtualMachine.isSupported,
+      let memory = UInt64(CommandLine.arguments[3]), [768, 3072].contains(memory) else { exit(2) }
 let config = VZVirtualMachineConfiguration()
 let boot = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
 boot.initialRamdiskURL = URL(fileURLWithPath: CommandLine.arguments[2])
-boot.commandLine = "console=hvc0 panic=0 quiet rdinit=/init"
+boot.commandLine = "console=hvc0 panic=0 quiet rootfstype=ramfs rdinit=/init"
 config.bootLoader = boot
 config.cpuCount = 1
-config.memorySize = 768 * 1024 * 1024
+config.memorySize = memory * 1024 * 1024
 config.entropyDevices = [VZVirtioEntropyDeviceConfiguration()]
 let serial = VZVirtioConsoleDeviceSerialPortConfiguration()
 serial.attachment = VZFileHandleSerialPortAttachment(fileHandleForReading: nil,

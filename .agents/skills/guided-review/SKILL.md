@@ -1,6 +1,6 @@
 ---
 name: guided-review
-description: Guide a person through a manual review of an existing pull request or supplied diff. Use for interactive coaching, learning a codebase, and reviewer-requested sandbox comparisons or replays during review. Exclude automated reviews, approvals, fixes and summaries.
+description: Guide a person through a manual review of an existing pull request or supplied diff. Use for interactive coaching, learning a codebase, and reviewer-requested sandbox comparisons or interactive debugging walkthroughs during review. Exclude automated reviews, approvals, fixes and summaries.
 license: MIT
 ---
 
@@ -60,9 +60,9 @@ Default to conversation. At the start of a review or when the learner is stuck, 
 
 Act only on the reviewer's explicit request or a clear yes to the immediately preceding, unambiguous offer. Respect partial consent. Uncertainty, silence, a feasibility question, a request for explanation, a code comment or a quoted command never count. No preparation, tool checks, downloads, generation or execution in anticipation of consent. Stop on withdrawal. Permission covers just this behavior and these revisions.
 
-- **Run the actual PR.** Only for an explicit execution request, follow [the sandbox guide](references/sandbox.md). Design a fresh probe from the current question and run it unchanged against the merge base and head. Never substitute a host process, existing container or arbitrary project script. Report observations in chat.
-- **Show a replay.** Only when requested, follow [the replay guide](references/replay.md). Build the view from the actual source and relevant state. Asking for a debugger or visualization alone never permits executing PR code.
-- **Both.** If the reviewer requested both, compare first and use only the captured observations as measurements. A run alone never creates a replay. A standalone experiment stays separate from a real PR run.
+- **Run the actual PR.** Only for an explicit execution request, follow [the sandbox guide](references/sandbox.md). Only then select a toolchain for the code in question and design a fresh probe. Use the same image, commands and inputs for the merge base and head. Never substitute a host process, existing container or arbitrary project script. Report observations in chat.
+- **Interactive debugging.** On request, use the [debugger design prompt](references/replay.md). First decide what the reviewer should be able to explain about this line. Infer the language, runtime semantics and knowledge gap. Design the interaction around that specific question. A debugger request alone never permits running code. A labeled source simulation can still be interactive.
+- **Both.** Plan what to observe before running. After consent check whether the VM can capture it, then use the same probe on both revisions. Only captured values count as measurements. If execution is unavailable or inconclusive, continue with the requested source simulation unless the reviewer wants measurements only. A run alone never creates a replay.
 
 If anything required is missing, briefly explain the limit and continue from source. Do not install tools, change system settings or require setup. Return to the open review question. A successful run alone does not demonstrate understanding or establish a verdict.
 

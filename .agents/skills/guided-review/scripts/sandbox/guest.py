@@ -55,12 +55,24 @@ def unpack(archive, revision, root):
 
 
 def main():
+    shell = Path("/tools").is_dir()
+    if shell:
+        # Load the bootstrap dependencies before leaving the Python root.
+        import encodings.cp437
+        import resource
+
+        for name in ("dev", "proc", "sys"):
+            subprocess.run(["/bin/mount", "-o", "bind", "/" + name, "/tools/" + name], check=True)
+        os.chroot("/tools")
+        os.chdir("/")
     drop_privileges()
     root = Path("/tmp/source")
     root.mkdir()
     with zipfile.ZipFile("/source.zip") as archive:
         unpack(archive, Path("/revision").read_bytes(), root)
-    if Path("/probe.mjs").exists():
+    if shell:
+        command = ["/bin/sh", "-eu", "/probe.sh"]
+    elif Path("/probe.mjs").exists():
         command = ["/usr/local/bin/node", "--max-old-space-size=128", "/probe.mjs"]
     else:
         command = [sys.executable, "-I", "-S", "-B", "-c",

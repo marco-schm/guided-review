@@ -1,0 +1,73 @@
+name: Sandbox VM smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux x64 / KVM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Configure KVM for the runner user
+        run: |
+          test -c /dev/kvm || { echo "::error::KVM device unavailable"; exit 1; }
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 seabios
+          # KVM can be re-created between boots on hosted runners.
+          echo "KERNEL==\"kvm\", OWNER=\"$(id -un)\", MODE=\"0600\"" | sudo tee /etc/udev/rules.d/99-smoke-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          test -w /dev/kvm
+          qemu-system-x86_64 --version
+          docker version --format '{{.Server.Os}}'
+      - name: Verify clean boots for presets and on-demand toolchains
+        run: python3 -I -B tests/vm_smoke.py --requested
+
+  windows:
+    name: Windows x64 / WHPX
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check Windows Hypervisor Platform
+        shell: pwsh
+        run: |
+          $feature = Get-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform
+          Write-Host "HypervisorPlatform state = $($feature.State)"
+          python -I -B -c "import sys; sys.path.insert(0, '.agents/skills/guided-review/scripts/sandbox'); import backend; sys.exit(0 if backend.whpx_available() else 'WHPX unavailable')"
+      - name: Set up QEMU and Linux image export
+        run: |
+          Set-Location $env:RUNNER_TEMP
+          curl.exe -fsSL --max-time 120 -o crane.tar.gz https://github.com/google/go-containerregistry/releases/download/v0.22.1/go-containerregistry_Windows_x86_64.tar.gz
+          if ($LASTEXITCODE) { throw 'Cannot download crane' }
+          if ((Get-FileHash crane.tar.gz).Hash -ne '0e073ea8192c3b8442ec8aaf44d53c1050a09084669fae3a6ceb0f2026cf8b21') { throw 'Unexpected crane checksum' }
+          New-Item -ItemType Directory tools
+          tar -xzf crane.tar.gz -C tools crane.exe
+          if ($LASTEXITCODE) { throw 'Cannot unpack crane' }
+          "$env:RUNNER_TEMP\tools" >> $env:GITHUB_PATH
+          # Download the large installer in independent ranges so a retry only repeats one part.
+          $url = 'https://qemu.weilnetz.de/w64/qemu-w64-setup-20261218.exe'
+          0..3 | ForEach-Object -Parallel {
+            $start = $_ * 50000000
+            $end = if ($_ -lt 3) { $start + 49999999 } else { '' }
+            curl.exe -fsSL --retry 2 --retry-max-time 600 --max-time 480 --range "$start-$end" -o "$env:RUNNER_TEMP/qemu.$_" $using:url
+            if ($LASTEXITCODE) { throw "Cannot download QEMU part $_" }
+          } -ThrottleLimit 4
+          cmd.exe /d /c copy /b qemu.0+qemu.1+qemu.2+qemu.3 qemu.exe
+          if ($LASTEXITCODE) { throw 'Cannot assemble QEMU installer' }
+          if ((Get-FileHash qemu.exe -Algorithm SHA512).Hash -ne 'ce9e978ccf715a9cb987c7097ce7e99eb60567af771672eb215895943e89e3e0fa86dafa21394cd4dcfcb9b3f796515c43daa3dd1bef8983917bcc0466a6d2c8') { throw 'Unexpected QEMU checksum' }
+          $process = Start-Process .\qemu.exe -ArgumentList '/S' -Wait -PassThru
+          if ($process.ExitCode) { throw 'QEMU setup failed' }
+          "$env:ProgramFiles\qemu" >> $env:GITHUB_PATH
+      - name: Verify clean boots for presets and on-demand toolchains
+        run: python -I -B tests/vm_smoke.py --requested

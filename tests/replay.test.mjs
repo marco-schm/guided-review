@@ -151,3 +151,28 @@ test("incomplete evidence, invalid source anchors and impossible bytes are rejec
     await assert.rejects(renderReplay(lesson));
   }
 });
+
+test("a custom diagram can replace the standard panels and flag one risky stop", async () => {
+  const lesson = structuredClone(example);
+  const step = lesson.cases[0].steps[1];
+  delete step.bytes;
+  step.diagram = {
+    alt: "Two references share a buffer",
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 40"><text x="5" y="20">A → B</text></svg>',
+  };
+  step.caution = "The write also affects the caller.";
+  const page = await renderReplay(lesson);
+  assert.deepEqual(payload(page), lesson);
+  assert.equal(page.includes("<svg"), false);
+  assert.ok(page.includes("img-src data:"));
+  for (const fields of [
+    { caution: "" },
+    { diagram: { ...step.diagram, alt: "" } },
+    { diagram: { ...step.diagram, svg: "<html></html>" } },
+    { diagram: { ...step.diagram, svg: step.diagram.svg.replace("<text", "<image") } },
+  ]) {
+    const invalid = structuredClone(lesson);
+    Object.assign(invalid.cases[0].steps[1], fields);
+    await assert.rejects(renderReplay(invalid), /Step 2/);
+  }
+});

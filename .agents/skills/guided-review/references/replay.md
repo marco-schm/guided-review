@@ -1,12 +1,26 @@
-# Interactive replay
+# Design an interactive debugging walkthrough
 
 Use only for a direct request or a clear acceptance of a specific replay offer for this part of the review. “Show this in a debugger” and “Build an interactive view of the write” qualify. “Explain this step by step”, “Can it be visualized?”, a request to run a test, a mention in a patch, and “No debugger” do not. If the intended location is unclear, ask one focused question. Stop on withdrawal. Never generate a replay in advance.
 
-## Build the lesson from the current change
+## Design around the reviewer's question
 
-1. Pick one question the reviewer wants to understand. Check the revision and read the smallest relevant caller, changed operation and assertion. Identify the input and the first event that could distinguish the outcomes. Use the actual source lines, paths and numbering. Label a supplied fragment and use relative line numbers if necessary. Rebuild stale lessons only on request.
-2. Select a few meaningful stops for this path. Use the state immediately **before** or **after** the highlighted statement consistently. Move between files when execution moves. Determine what helps at each stop from the operation and available evidence. A value conversion may need two typed values. A write may need the changed bytes and a relative pointer. For aliasing or callbacks, use a short sequence of named objects or events. These are composable views, independent of language. Omit irrelevant panels. Do not reuse example data or assume a language determines the layout.
-3. Use a single input unless a control answers the question. A case must use one evidence kind. Separate unlike sources into different cases. Keep any inference about the PR distinct from the example's observations.
+Use these prompts to design the experience privately. Do not turn them into a questionnaire, a checklist for the learner or a fixed sequence of screens.
+
+**What should become clear?** Before building anything, finish this sentence for this reviewer. “After exploring this input, they can explain why ___ changes (or stays the same) at ___ and what that means for ___.” If you cannot fill it in from the review, ask one focused question. Express the goal as a short question in the title. Avoid giving away the answer. Reuse what the reviewer already knows.
+
+**What governs the outcome?** Inspect the actual language, runtime or architecture, changed operation, caller and relevant assertion at the reviewed revision. Find the first place two plausible explanations diverge. Choose an input that distinguishes them. Keep source anchors accurate. Label relative lines for a supplied fragment.
+
+**What would make that difference visible?** Invent the view for this case. A reference shared by two Java objects might need a drawing of both names pointing to one object. A change to a callback in the same file might need a timeline instead. A memory write might need only a few adjacent bytes, the valid range and a moving cursor. An instruction might be clearest as a single register split into fields. These are examples. Use any representation that lets the reviewer locate the cause. Remove details that cannot affect the explanation.
+
+**What should the reviewer do?** Choose the interaction that tests that understanding. Let them advance across the decisive operation, switch an input, compare revisions or follow a reference to its use. For someone stuck, reveal one change at a time with a hint and a chance to predict. For a reviewer who already knows the mechanism, start near the uncertain boundary and allow free inspection. Keep objects, offsets and visual orientation stable between stops. Highlight the current operation neutrally. Reserve red for a specific risk and pair it with an explanation. Avoid using color alone.
+
+## Choose the evidence independently of the view
+
+A visualization request permits a local view. It grants no permission to execute a test or check a VM. If measurements could resolve the question, you may offer one specific comparison and wait. Respect a preference for simulation immediately.
+
+When execution is also authorized, check the available [sandbox](sandbox.md) and whether a small offline probe can observe the relevant state. Decide what to capture before writing the probe. If the run only reports a return value, it cannot establish intermediate memory or control flow. A successful comparison is not a recorded debugger session.
+
+When execution is declined, unavailable, fails or cannot observe the decisive step, build the same interaction as a **source simulation** if a view was requested. Explicitly label the simulation, assumptions and unknowns. Use relative offsets or symbolic identities when appropriate. Keep competing schedules separate. If the reviewer only wants measurements, explain what is missing and stop. A single case must use one evidence kind. Separate unlike sources into different cases.
 
 | Evidence | What may be displayed |
 | --- | --- |
@@ -15,11 +29,11 @@ Use only for a direct request or a clear acceptance of a specific replay offer f
 | `reported` | Values supplied by the reviewer. Identify who ran what and the known revision. |
 | `source` | A predicted walkthrough derived from inspected code. Identify assumptions, mark uncertainty, and leave missing state unknown. |
 
-Use measurements when available. To collect new example data, follow the execution limits in Guided Experiments. A request to visualize alone does not grant permission to execute code. A requested demonstration may use a tiny independent standard-library experiment with synthetic inputs in memory when allowed. Capture each displayed state at the corresponding operation. Use no PR code, dependencies, project configuration or real data. If a measurement is unavailable, use a clearly labeled source walkthrough or ask for missing output. Never fabricate a recording, memory contents, thread order or a passing test.
+Never invent a trace, memory contents, thread order or a passing test. Standalone examples require separate permission under Guided Experiments.
 
-## Coach one step at a time
+## Guide only as much as needed
 
-In guided mode put one prediction on the stop **before** the decisive action. The next stop reveals the result and explains the change. Give an optional hint about one prerequisite. Do not leak the result in the title, case name, context or earlier notes. End at the actual caller or assertion with one transfer question if still needed. Skip questions the reviewer has already answered. Use free mode when requested or when only inspection is needed. The reviewer can switch at any time.
+In guided mode, pause before the decisive action for one prediction if useful. On the next stop, show what changed and why. End at the caller or assertion. Can the reviewer now point to the cause and explain its consequence for this review? Check this once if it remains open. Skip explanations and questions already settled. Allow switching to free inspection or stopping at any time.
 
 ## Render locally
 
@@ -62,7 +76,10 @@ GUIDED_REVIEW_INPUT
 Replace the entire example with a fresh lesson. Write the lesson in the reviewer's language. Controls support `en` and `de` with English as fallback. Use `mode: "free"` to start without prompts. Keep the payload under 128 KiB.
 
 - Use 1–12 sites with up to 20 consecutive lines each. Each step uses a zero-based site index and a source line number within that site. Use 1–6 cases of 2–24 steps each.
-- Each step needs a note and at least one view. Use `values` for up to eight pairs of display strings. Stable names show changes automatically. Quote strings visibly to distinguish them from numbers, nulls and empty values. Use `bytes` for up to 32 unsigned bytes with an optional zero-based cursor. Use `"flow": ["caller", "worker", "callback"]` for up to eight ordered labels. Include only state known at that stop.
+- Each step needs a note and at least one view. Choose the combination afresh at each stop. Use `values` for up to eight pairs of display strings. Stable names show changes automatically. Quote strings visibly to distinguish them from numbers, nulls and empty values. Use `bytes` for up to 32 unsigned bytes with an optional zero-based cursor. Use `"flow": ["caller", "worker", "callback"]` for up to eight ordered labels. Include only state known at that stop.
+- When a purpose-built drawing would teach more, use `diagram` by itself or alongside another view. Supply `svg` as a small original SVG string with the standard SVG xmlns and a viewBox and `alt` as a plain-language description. Draw the relevant relationship yourself, changing it between stops. Use readable labels, a light background and generous spacing. Keep source excerpts and guest text outside the drawing. No scripts, links, external resources or copied markup. The renderer displays it as a static image.
+- Use optional `caution` text to explain exactly which assumption, operation or boundary deserves attention at this stop. This highlights the active line and any selected byte in red. Omit it for ordinary changes or if it gives away a prediction.
+- Before sharing, check the stops against the source, evidence labels and learning goal. If the reviewer could click through without seeing why the outcome follows, revise the view.
 - The renderer prints the path to one private, self-contained HTML file in a new temporary directory. Give the reviewer a local link or the host's private preview, identify the evidence type and mention that the file can be deleted after use. Never publish or upload it. Back displays a prior snapshot. There is no live process, remote session or tracking.
 - If files, Node or a local viewer are unavailable, walk through the same stops in chat, one at a time. Never claim to have generated a file if rendering failed.
 

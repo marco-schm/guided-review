@@ -62,8 +62,8 @@ Use guided-review to walk me through the practice case. I'm new to JavaScript.
 ## During a review
 
 - **Set the pace.** Ask for a hint or a shorter explanation. One well-supported answer can settle a small change. For larger changes, the coach checks for missed callers and failure paths before wrapping up.
-- **Compare real revisions.** Ask “Run this case on both versions in the sandbox.” The coach writes a focused test and runs it in two disposable VMs. See [supported environments](docs/compatibility.md#optional-vm-comparison).
-- **Replay a tricky step.** Ask “Show me this call in an interactive debugger.” The coach builds an [offline replay](.agents/skills/guided-review/references/replay.md) for that code only on request. Step through selected values, events or bytes with hints or explore freely.
+- **Compare real revisions.** Ask “Run this case on both versions in the sandbox.” The coach chooses a toolchain for the code, writes a focused test and runs it in two disposable VMs. See [supported environments](docs/compatibility.md#optional-vm-comparison).
+- **Explore a tricky step.** Ask “Build an interactive debugger to show me what this write changes.” The coach designs an [offline walkthrough](.agents/skills/guided-review/references/replay.md) around your question. Step through a shared buffer, a callback or another state change. Source simulations are labeled. Running the code requires separate consent.
 - **Test a prediction.** Explore a runtime detail with a small, isolated example. For the exercise above, run `node scripts/practice.mjs missing` from the installed skill folder. Try `zero` or `control` for comparison.
 - **Explain your decision.** If your conclusion conflicts with the evidence, the coach asks what justifies the trade-off. You can keep your decision.
 - **Pause or finish.** Ask for a checkpoint to resume later. The final summary separates what you checked, what you explained independently, and what remains open.

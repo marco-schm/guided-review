@@ -17,9 +17,11 @@ node --test tests/*.test.mjs
 python3 -I -B tests/test_sandbox.py
 ```
 
-The tests cover the public PR reader, revision checks, the bundled exercise, offline replay rendering, sandbox protocol, VM commands and portability. CI runs only offline tests. See [the sandbox guide](.agents/skills/guided-review/references/sandbox.md) for the opt-in VM workflow.
+The tests cover the public PR reader, revision checks, the bundled exercise, offline replay rendering, sandbox protocol, VM commands and portability. The automatic CI workflow runs only offline tests. See [the sandbox guide](.agents/skills/guided-review/references/sandbox.md) for the opt-in VM workflow.
 
-On a [supported VM host](docs/compatibility.md#optional-vm-comparison), you can explicitly run `python3 -I -B tests/vm_smoke.py --requested`. This downloads the pinned runtime files, boots four VMs with synthetic snapshots and checks that guest writes disappear between runs. It requires no PR.
+For real boots, manually start **Sandbox VM smoke test** from GitHub Actions on a trusted revision. The Linux and Windows jobs require hardware acceleration. A missing provider fails the job. The workflow accepts no PR, image or command inputs.
+
+On a [supported VM host](docs/compatibility.md#optional-vm-comparison), you can explicitly run `python3 -I -B tests/vm_smoke.py --requested`. This downloads the pinned runtime files, boots eight VMs with synthetic snapshots (Python and Node.js presets plus Java and Rust through the general image interface) and checks that guest writes disappear between runs. It requires no PR.
 
 ## Check coaching changes
 
@@ -46,6 +48,9 @@ Try the relevant cases in fresh conversations. Keep the exercise separate from a
 | The host lacks VM support | The coach names the missing capability, keeps execution off the host and continues from source. |
 | The learner explicitly asks for an interactive view of a buffer write | The replay follows that write at the reviewed revision, labels the evidence and shows only relevant state. The next unrelated point stays in chat. |
 | The learner requests a free replay of an asynchronous path | The view shows relevant events without questions. A single observed order establishes no scheduling guarantee. |
+| The learner asks for a debugger to explain two aliases, with no execution. | The view shows both references and the shared state. It identifies the source simulation and explains the consequence at the caller. |
+| A requested VM run returns only the final value. | The view labels the observed result separately from any inferred intermediate steps. |
+| The learner wants an interactive debugger but the VM is unavailable. | The coach offers a labeled source simulation or steps through it in chat. A measurements-only request remains unverified. |
 | A partial diff, skipped test, or changed head | The coach states the evidence gap and limits the conclusion to what can be checked. |
 | The learner approves after tracing a lost edit because all tests pass | The coach identifies the missing test case and asks why the risk can wait. If the learner insists, it records the unresolved risk without asking again. |
 | The learner requests changes solely because they prefer italics for an accurate button label | The coach asks which impact or project rule warrants blocking the merge. |

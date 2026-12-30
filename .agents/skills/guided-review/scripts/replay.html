@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Guided Review</title>
 <style>
   :root {
@@ -45,6 +45,17 @@
   .row code { white-space: pre-wrap; tab-size: 2; font-family: inherit; min-width: 0 }
   .row.active { background: var(--tint); border-color: var(--accent) }
   .row.active small { font-weight: bold; color: var(--accent) }
+  #state img { display: block; width: 100%; background: white; border-radius: 8px }
+  .risk .row.active, .risk #bytes .cursor, #caution {
+    background: #fff0ef; border-color: #b43430; color: #962b29;
+  }
+  .risk .row.active small { color: inherit }
+  #caution { margin-top: 12px; padding: 8px 12px; border-left: 3px solid; border-radius: 4px }
+  @media (prefers-color-scheme: dark) {
+    .risk .row.active, .risk #bytes .cursor, #caution {
+      background: #402022; border-color: #ff9a94; color: #ffc1ba;
+    }
+  }
   #state { padding: 0 18px }
   #state > * + * { margin-top: 15px }
   #flow { font-size: .9rem; gap: 5px }
@@ -109,6 +120,7 @@
     <div class="coach" aria-live="polite">
       <div class="label" id="label"></div>
       <p id="note"></p>
+      <p id="caution" hidden></p>
       <p id="ask"></p>
       <details id="help"><summary id="hintLabel"></summary><p id="hint"></p></details>
     </div>
@@ -126,12 +138,12 @@
   document.documentElement.lang = german ? "de" : "en";
   const labels = german ? {
     guided: "Geführt", free: "Frei", cases: "Eingabe", before: "Vor Zeile", after: "Nach Zeile",
-    sandbox: "VM-Messung am PR", example: "Gemessenes Beispiel", reported: "Gemeldete Werte", source: "Nur Codeanalyse",
+    sandbox: "VM-Messung am PR", example: "Gemessenes Beispiel", reported: "Gemeldete Werte", source: "Simulation aus Quelltext", caution: "Achtung",
     heading: "Zustand", hintLabel: "Hinweis", review: "Zurück zum Review", note: "Beobachtung",
     ask: "Vorhersage", back: "Zurück", next: "Weiter", reveal: "Auflösen", restart: "Von vorn",
   } : {
     guided: "Guided", free: "Free", cases: "Input", before: "Before line", after: "After line",
-    sandbox: "PR run in VM", example: "Recorded example", reported: "Reported values", source: "Source only",
+    sandbox: "PR run in VM", example: "Recorded example", reported: "Reported values", source: "Source simulation", caution: "Watch for",
     heading: "State", hintLabel: "Hint", review: "Back to the review", note: "Observation",
     ask: "Predict", back: "Back", next: "Next", reveal: "Reveal", restart: "Restart",
   };
@@ -144,6 +156,12 @@
   function showState(step, previous) {
     const state = el("state");
     state.replaceChildren();
+    if (step.diagram) {
+      // Keep artwork in an image context. Never insert lesson markup into the DOM.
+      const image = add(state, "img");
+      image.alt = step.diagram.alt;
+      image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(step.diagram.svg);
+    }
     if (step.flow) {
       const flow = add(state, "div");
       flow.id = "flow";
@@ -207,6 +225,9 @@
     showState(step, run.steps[position - 1]);
     el("label").textContent = question ? (last ? labels.review : labels.ask) : labels.note;
     el("note").textContent = step.note;
+    document.body.classList.toggle("risk", Boolean(step.caution));
+    el("caution").hidden = !step.caution;
+    el("caution").textContent = step.caution ? labels.caution + " · " + step.caution : "";
     el("ask").hidden = !question;
     el("ask").textContent = question || "";
     el("help").open = false;

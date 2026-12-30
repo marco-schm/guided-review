@@ -69,8 +69,20 @@ function validate(lesson) {
           text(step.hint) && text(step.ask),
           where + " needs a question for the hint.",
         );
-      const { values, bytes, flow } = step;
-      check(values || bytes || flow, where + " needs values, bytes or flow.");
+      const { values, bytes, flow, diagram, caution } = step;
+      check(values || bytes || flow || diagram, where + " needs a state view.");
+      if (caution !== undefined)
+        check(text(caution), where + " needs a reason for highlighting a risk.");
+      if (diagram !== undefined) {
+        const svg = diagram?.svg;
+        check(
+          text(diagram?.alt) && text(svg) &&
+            /^<svg\s[^>]*\bxmlns=["']http:\/\/www\.w3\.org\/2000\/svg["']/.test(svg) &&
+            /^<svg\s[^>]*\bviewBox=["']/.test(svg) && /<\/svg>\s*$/.test(svg) &&
+            !/<[!?]|<(?:script|foreignObject|image|style|animate\w*|set|a|use)\b|\b(?:href|on\w+)\s*=|url\s*\(/i.test(svg),
+          where + " needs an accessible, self-contained static SVG diagram.",
+        );
+      }
       if (values !== undefined) {
         check(
           list(values, 8) &&

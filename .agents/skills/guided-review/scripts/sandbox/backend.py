@@ -89,6 +89,13 @@ def detect():
         accelerators = subprocess.check_output([qemu, "-accel", "help"], timeout=8)
         if kind.encode() not in accelerators.split():
             raise ValueError(f"QEMU lacks {kind} support")
+    if kind == "whpx":
+        try:
+            crane = installed("crane")
+        except ValueError:
+            pass
+        else:
+            return Backend(kind, arch, qemu, installed("curl"), None, crane)
     docker = installed("docker")
     if subprocess.check_output([docker, "version", "--format", "{{.Server.Os}}"],
                                timeout=15).strip() != b"linux":
@@ -102,7 +109,8 @@ class Backend:
     arch: str
     qemu: str | None
     curl: str
-    docker: str
+    docker: str | None
+    crane: str | None = None
 
     @property
     def images(self):
@@ -118,6 +126,10 @@ class Backend:
     def export_image(self, folder, image, target):
         # Only export stopped, pinned images. No project input enters Docker.
         platform_arg = "--platform=" + self.images.platform
+        if self.crane:
+            subprocess.run([self.crane, "export", platform_arg, image, target],
+                           cwd=folder, check=True, timeout=180)
+            return
         subprocess.run([self.docker, "pull", platform_arg, image],
                        check=True, stdout=subprocess.DEVNULL, timeout=180, cwd=folder)
         cid = subprocess.check_output([
@@ -150,25 +162,31 @@ class Backend:
         self.export_image(folder, self.images.python, "runtime.tar")
         if runtime == "node":
             self.export_image(folder, self.images.node, "node.tar")
+        elif runtime != "python":
+            self.export_image(folder, runtime, "tools.tar")
 
     def command(self, folder):
+        memory = "3072" if (folder / "tools.tar").exists() else "768"
         if self.kind == "apple":
-            return [folder / "boot", folder / "Image", folder / "guest.cpio"]
+            return [folder / "boot", folder / "Image", folder / "guest.cpio", memory]
         arm = self.arch == "aarch64"
         console = "ttyAMA0" if arm else "ttyS0"
         return [
             self.qemu, "-no-user-config", "-nodefaults",
             "-machine", "virt" if arm else "q35", "-accel", self.kind,
             *(["-cpu", "host"] if self.kind == "kvm" else []),
-            "-smp", "1", "-m", "768M", "-no-reboot", "-display", "none",
+            "-smp", "1", "-m", memory + "M", "-no-reboot", "-display", "none",
             "-monitor", "none", "-nic", "none", "-serial", "stdio",
             "-kernel", "Image", "-initrd", "guest.cpio",
-            "-append", f"console={console} loglevel=0 panic=-1 rdinit=/init",
+            "-append", f"console={console} loglevel=0 panic=-1 rootfstype=ramfs rdinit=/init",
         ]
 
     def run(self, folder, runtime, probe, snapshot, revision):
         pack(folder, runtime, probe, snapshot, revision)
-        return capture(self.command(folder), folder)
+        # WHPX loads large compiler images slowly on nested Windows hosts.
+        # The guest CPU budget for the probe is independent of this boot deadline.
+        timeout = 60 if self.kind == "whpx" and runtime not in ("python", "node") else 20
+        return capture(self.command(folder), folder, timeout=timeout)
 
 
 def capture(command, folder, timeout=20):

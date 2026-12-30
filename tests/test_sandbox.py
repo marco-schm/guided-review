@@ -74,6 +74,43 @@ class SandboxTests(unittest.TestCase):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 compare.arguments(["--requested", *args])
 
+    def test_toolchain_requires_a_pinned_official_image_and_consent(self):
+        image = "docker.io/library/rust@sha256:" + "1" * 64
+        args = ARGS.copy()
+        args[args.index("--runtime")] = "--image"
+        i = args.index("python")
+        args[i] = image
+        for invalid in (args, ["--requested", *args, "--runtime", "node"]):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                compare.arguments(invalid)
+        for ref in ("rust:latest", image[:-1], image.replace("library", "someone"),
+                    image.replace("rust", "../rust"), image + " ", "--help"):
+            args[i] = ref
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                compare.arguments(["--requested", *args])
+        args[i] = image
+        vm = FakeVM()
+        probe = b"echo guest-only"
+        result = compare.compare(compare.arguments(["--requested", *args]), probe, None, vm)
+        self.assertEqual(vm.runs, [(image, probe, sha.encode(), sha) for sha in (COMMON, HEAD)])
+        self.assertEqual((result["runtime"], result["image"]), ("shell", image))
+
+    def test_windows_exports_linux_files_without_starting_containers(self):
+        vm = backend.Backend("whpx", "x86_64", "qemu", "curl", None, "crane.exe")
+        with patch.object(subprocess, "run") as run:
+            vm.export_image(Path("temp"), vm.images.python, "runtime.tar")
+            run.assert_called_once_with(
+                ["crane.exe", "export", "--platform=linux/amd64", vm.images.python, "runtime.tar"],
+                cwd=Path("temp"), check=True, timeout=180)
+
+    def test_large_whpx_boot_has_a_bounded_allowance(self):
+        image = "docker.io/library/rust@sha256:" + "1" * 64
+        for kind, runtime, seconds in (("whpx", image, 60), ("whpx", "node", 20), ("kvm", image, 20)):
+            vm = backend.Backend(kind, "x86_64", "qemu", "curl", "docker")
+            with patch.object(backend, "pack"), patch.object(backend, "capture") as capture:
+                vm.run(Path("folder"), runtime, b"probe", b"archive", HEAD)
+                self.assertEqual(capture.call_args.kwargs["timeout"], seconds)
+
     def test_merge_base_same_probe_different_snapshots_and_typed_result(self):
         vm = FakeVM()
         probe = b"opaque input chosen for this case"

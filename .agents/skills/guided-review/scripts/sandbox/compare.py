@@ -26,10 +26,16 @@ def arguments(argv):
     parser.add_argument("--pr", required=True, help="Canonical public GitHub PR URL")
     parser.add_argument("--base", required=True, help="Reviewed base tip SHA")
     parser.add_argument("--head", required=True, help="Reviewed head SHA")
-    parser.add_argument("--runtime", required=True, choices=["python", "node"])
+    runtime = parser.add_mutually_exclusive_group(required=True)
+    runtime.add_argument("--runtime", choices=["python", "node"])
+    runtime.add_argument("--image", help="Digest-pinned Docker Official Image for a guest shell probe")
     parser.add_argument("--case", required=True, action="append", dest="cases",
                         help="Name of an expected observation. Repeat for controls.")
     args = parser.parse_args(argv)
+    if args.image is not None:
+        if not re.fullmatch(r"docker[.]io/library/[a-z0-9][a-z0-9-]{0,62}@sha256:[a-f0-9]{64}", args.image):
+            parser.error("Use a Docker Official Image pinned by its full SHA-256 digest")
+        args.runtime = args.image
     match = PR.fullmatch(args.pr)
     if not match or match[1].split("/")[1] in (".", ".."):
         parser.error("Expected https://github.com/owner/repo/pull/number")
@@ -118,7 +124,8 @@ def compare(args, probe, folder, backend):
         "pr": args.pr, "base_tip": args.base, "revisions": revisions,
         "archive_sha256": digests, "probe_sha256": hashlib.sha256(probe).hexdigest(),
         "backend": backend.kind, "arch": backend.arch,
-        "runtime": args.runtime, "image": backend.images.node if args.runtime == "node" else backend.images.python,
+        "runtime": "shell" if args.image else args.runtime,
+        "image": args.image or (backend.images.node if args.runtime == "node" else backend.images.python),
         "guest_image": backend.images.python, "kernel_sha256": backend.images.kernel_hash,
         "observations": observations, "changed": changed,
     }
