@@ -29,7 +29,7 @@ function payload(html) {
   return JSON.parse(html.match(/id="lesson">([\s\S]*?)<\/script>/)[1]);
 }
 
-async function sandbox(t) {
+async function tempDir(t) {
   const dir = await mkdtemp(join(tmpdir(), "replay tests "));
   t.after(() => rm(dir, { recursive: true, force: true }));
   return dir;
@@ -44,7 +44,7 @@ function run(dir, args, input = JSON.stringify(example)) {
 }
 
 test("no replay without the dedicated request flag, even with valid input", async (t) => {
-  const dir = await sandbox(t);
+  const dir = await tempDir(t);
   for (const args of [[], ["--auto"], ["--requested", "output.html"]]) {
     const result = run(dir, args);
     assert.equal(result.status, 1);
@@ -55,7 +55,7 @@ test("no replay without the dedicated request flag, even with valid input", asyn
 });
 
 test("the documented lesson renders once per request in a private temporary directory", async (t) => {
-  const dir = await sandbox(t);
+  const dir = await tempDir(t);
   for (let i = 1; i <= 2; i++) {
     const result = run(dir, ["--requested"]);
     assert.equal(result.status, 0, result.stderr);
@@ -69,7 +69,7 @@ test("the documented lesson renders once per request in a private temporary dire
 });
 
 test("reject malformed or oversized input and temp paths in a checkout before writing", async (t) => {
-  const dir = await sandbox(t);
+  const dir = await tempDir(t);
   for (const input of ["private text", " ".repeat(131073)]) {
     const result = run(dir, ["--requested"], input);
     assert.equal(result.status, 1);
@@ -89,8 +89,8 @@ test("new sites, inputs and observations stay data, including literal markup", a
   lesson.sites.push({ file: "calls.py", first: 23, lines: [literal] });
   lesson.cases.push({
     name: "shared stream",
-    evidence: "example",
-    context: "Synthetic Python run",
+    evidence: "reported",
+    context: "Output supplied by the reviewer",
     steps: [
       {
         site: 1,
@@ -121,13 +121,13 @@ test("new sites, inputs and observations stay data, including literal markup", a
   );
 });
 
-test("a requested replay can label sandbox observations separately", async () => {
+test("a requested replay can label reported values separately", async () => {
   const lesson = structuredClone(example);
-  lesson.cases[0].evidence = "sandbox";
-  lesson.cases[0].context = "Head run, case one";
+  lesson.cases[0].evidence = "reported";
+  lesson.cases[0].context = "CI log at head, case one";
   const page = await renderReplay(lesson);
   assert.deepEqual(payload(page), lesson);
-  assert.match(page, /PR run in VM/);
+  assert.match(page, /Reported values/);
 });
 
 test("incomplete evidence, invalid source anchors and impossible bytes are rejected", async () => {
@@ -145,7 +145,7 @@ test("incomplete evidence, invalid source anchors and impossible bytes are rejec
     Object.assign(lesson.cases[0].steps[0], fields);
     await assert.rejects(renderReplay(lesson), /Step 1/);
   }
-  for (const fields of [{ evidence: "live" }, { context: "" }, { steps: [] }]) {
+  for (const fields of [{ evidence: "live" }, { evidence: "sandbox" }, { evidence: "example" }, { context: "" }, { steps: [] }]) {
     const lesson = structuredClone(example);
     Object.assign(lesson.cases[0], fields);
     await assert.rejects(renderReplay(lesson));

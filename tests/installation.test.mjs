@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import {
   cp,
   lstat,
   mkdtemp,
   readFile,
+  readdir,
   realpath,
   rm,
   stat,
@@ -46,12 +46,6 @@ for (const host of [".agents", ".claude", ".github", ".gemini", ".cline"]) {
         await readFile(new URL("../LICENSE", import.meta.url), "utf8"),
       );
 
-      const output = execFileSync(process.execPath, ["practice.mjs"], {
-        cwd: join(installed, "scripts"),
-        encoding: "utf8",
-      });
-      assert.match(output, /limit=0/);
-
       const replay = pathToFileURL(join(installed, "scripts", "replay.mjs"));
       const { renderReplay } = await import(replay.href);
       const step = {
@@ -78,11 +72,12 @@ for (const host of [".agents", ".claude", ".github", ".gemini", ".cline"]) {
       });
       assert.match(html, /Worker handoff/);
 
-      for (const name of ["compare.py", "backend.py", "ramdisk.py", "guest.py",
-        "init.sh", "boot.swift", "guest.plist", "inspection.py", "debug.py",
-        "dap.py", "inspector.html", "inspector.js"]) {
-        assert.ok((await stat(join(installed, "scripts", "sandbox", name))).isFile());
-      }
+      // The skill ships only the two helpers that treat PR content as text.
+      assert.deepEqual((await readdir(join(installed, "scripts"))).sort(), [
+        "pr.mjs",
+        "replay.html",
+        "replay.mjs",
+      ]);
 
       const reader = pathToFileURL(join(installed, "scripts", "pr.mjs"));
       const { parsePR } = await import(reader.href);

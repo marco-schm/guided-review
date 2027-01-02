@@ -54,25 +54,9 @@ Coach me through the supplied change. Ask one question and wait for my answer.
 
 This is a manual fallback. The host may have no access to the repository, scripts, PR metadata, or CI results. Treat the review as limited to the evidence you provide.
 
-## Optional VM comparison
+## Optional walkthrough
 
-This experimental helper is independent of the agent host. Use a trusted installation outside the revision under review. It needs Python 3.10+, curl, a matching VM provider and a way to export Linux images. Use a running Linux Docker engine or, on Windows, the standalone `crane` executable from [go-containerregistry](https://github.com/google/go-containerregistry). Windows prefers `crane` when available.
-
-| Host | VM provider | Verification |
-| --- | --- | --- |
-| macOS on Apple silicon | Apple Virtualization and Xcode command line tools | Tested with real PRs |
-| Linux x86-64 or ARM64 | QEMU system emulator for the host architecture with accessible KVM | Real VMs on x86-64, command construction on ARM64 |
-| Windows x86-64 | QEMU system emulator with Windows Hypervisor Platform (WHPX) | Real VMs with WHPX and crane |
-
-After consent the host downloads a pinned Alpine kernel, exports pinned runtime images and fetches two public source ZIPs. Only the VM executes the test. Each revision runs in its own offline Linux VM. The coach can select a digest-pinned Docker Official Image with a suitable compiler or interpreter and a POSIX shell. Python 3.12 and Node.js 22 also have lightweight presets. The smoke test also compiles and runs Java and Rust probes. Other toolchains depend on image size, CPU architecture and whether the target code can run offline. The guest has no shared host folders or network adapter. Missing tools, unsupported builds and failed runs leave runtime behavior unverified. There is no host or software-emulation fallback. See the [sandbox guide](../.agents/skills/guided-review/references/sandbox.md).
-
-## Optional debugger
-
-The [inspector](../.agents/skills/guided-review/references/debugger.md) uses Python 3.10+ and a browser. Source simulations and recorded comparisons produce a private offline HTML file. Delete it after use. Recording and live execution require the VM tools above and a public PR. The live client opens a short-lived loopback session and exchanges [Debug Adapter Protocol](https://microsoft.github.io/debug-adapter-protocol/overview) messages through the VM console. A compatible stdio adapter must be available in the guest. Features such as memory inspection depend on adapter capabilities. Live mode needs a host that can keep the helper running while you inspect it. A working comparison provider alone does not establish live support.
-
-## Optional offline replay
-
-On an explicit request for an interactive walkthrough, the agent can pipe a lesson to the [replay helper](../.agents/skills/guided-review/scripts/replay.mjs) with Node.js 20+. Keep the adjacent HTML template when copying it. The [replay guide](../.agents/skills/guided-review/references/replay.md) describes the input and evidence labels. The resulting local file contains source excerpts and selected values. Delete it after use. No web service or live debugger is required. When the host cannot write temporary files or display local HTML, the coach can walk through the same steps in chat.
+On an explicit request for an interactive walkthrough, the agent can pipe a lesson to the [replay helper](../.agents/skills/guided-review/scripts/replay.mjs) with Node.js 20+. Keep the adjacent HTML template when copying it. The [replay guide](../.agents/skills/guided-review/references/replay.md) describes the input and evidence labels. The resulting local file contains source excerpts and selected values. Delete it after use. It shows prepared steps and runs no reviewed code. When the host cannot write temporary files or display local HTML, the coach can walk through the same steps in chat.
 
 ## Verification scope
 

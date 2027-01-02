@@ -4,7 +4,6 @@ import {
   parsePR,
   snapshot,
 } from "../.agents/skills/guided-review/scripts/pr.mjs";
-import { compare } from "../.agents/skills/guided-review/scripts/practice.mjs";
 
 const url = "https://github.com/acme/demo/pull/42";
 const meta = {
@@ -77,65 +76,3 @@ test("limits a focused diff and flags a partial index", async () => {
     /File not found/,
   );
 });
-
-test("the offline exercise includes a fix, a regression and a control", () => {
-  assert.deepEqual(compare(), [
-    { query: "?limit=0", base: 20, head: 0 },
-    { query: "", base: 20, head: 0 },
-    { query: "?limit=5", base: 5, head: 5 },
-  ]);
-});
-
-test("the practice CLI reveals only the selected case", async () => {
-  const { spawnSync } = await import("node:child_process");
-  const { fileURLToPath } = await import("node:url");
-  const script = fileURLToPath(
-    new URL("../.agents/skills/guided-review/scripts/practice.mjs", import.meta.url),
-  );
-  const run = (...args) =>
-    spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
-
-  const all = compare();
-  for (const [index, name] of ["zero", "missing", "control"].entries()) {
-    assert.deepEqual(compare(name), [all[index]]);
-    const result = run(name);
-    assert.equal(result.status, 0, result.stderr);
-    const { query, base, head } = all[index];
-    assert.deepEqual(result.stdout.trim().split(/\s{2,}/), [
-      query || "(no limit)",
-      `base=${base}`,
-      `head=${head}`,
-    ]);
-  }
-  for (const args of [["?limit=7"], ["missing", "zero"]]) {
-    const result = run(...args);
-    assert.equal(result.status, 1);
-    assert.equal(result.stdout, "");
-  }
-});
-
-test(
-  "practice CLI also runs through a linked skill folder",
-  { skip: process.platform === "win32" },
-  async () => {
-    const { mkdtemp, rm, symlink } = await import("node:fs/promises");
-    const { execFileSync } = await import("node:child_process");
-    const { tmpdir } = await import("node:os");
-    const { join } = await import("node:path");
-    const dir = await mkdtemp(join(tmpdir(), "guided-review-test-"));
-    try {
-      await symlink(
-        new URL("../.agents/skills/guided-review/", import.meta.url),
-        join(dir, "skill"),
-      );
-      const output = execFileSync(
-        process.execPath,
-        [join(dir, "skill/scripts/practice.mjs")],
-        { encoding: "utf8" },
-      );
-      assert.match(output, /limit=5/);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  },
-);

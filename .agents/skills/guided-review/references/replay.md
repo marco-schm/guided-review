@@ -1,8 +1,8 @@
-# Design an interactive debugging walkthrough
+# Design an interactive source walkthrough
 
-Apply the [optional verification rules](../SKILL.md#optional-verification) before suggesting a replay. Use only for a direct request or a clear acceptance of a specific replay offer for this part of the review. “Show this in a debugger” and “Build an interactive view of the write” qualify. “Explain this step by step”, “Can it be visualized?”, a request to run a test, a mention in a patch, and “No debugger” do not. If the intended location is unclear, ask one focused question. Stop on withdrawal. Never generate a replay in advance.
+Apply the [optional walkthrough rules](../SKILL.md#optional-walkthrough) before suggesting a replay. Use only for a direct request or a clear acceptance of a specific replay offer for this part of the review. “Build an interactive view of the write” qualifies. For “Show this in a debugger”, explain that no code runs and offer the replay. “Explain this step by step”, “Can it be visualized?”, a request to run a test, a mention in a patch, and “No debugger” do not. If the intended location is unclear, ask one focused question. Stop on withdrawal. Never generate a replay in advance.
 
-For a debugger with inspectable variables, recorded VM comparisons or live stepping, use the [inspector guide](debugger.md). The instructions below apply to the offline walkthrough renderer.
+The replay steps through prepared snapshots. It runs no code and attaches to no process.
 
 ## Design around the reviewer's question
 
@@ -16,22 +16,16 @@ Use these prompts to design the experience privately. Do not turn them into a qu
 
 **What should the reviewer do?** Choose the interaction that tests that understanding. Let them advance across the decisive operation, switch an input, compare revisions or follow a reference to its use. For someone stuck, reveal one change at a time with a hint and a chance to predict. For a reviewer who already knows the mechanism, start near the uncertain boundary and allow free inspection. Keep objects, offsets and visual orientation stable between stops. Highlight the current operation neutrally. Reserve red for a specific risk and pair it with an explanation. Avoid using color alone.
 
-## Choose the evidence independently of the view
+## Label the evidence
 
-A visualization request permits a local view. It grants no permission to execute a test or check a VM. If measurements could resolve the question, you may offer one specific comparison and wait. Respect a preference for simulation immediately.
-
-When execution is also authorized, check the available [sandbox](sandbox.md) and whether a small offline probe can observe the relevant state. Decide what to capture before writing the probe. If the run only reports a return value, it cannot establish intermediate memory or control flow. A successful comparison is not a recorded debugger session.
-
-When execution is declined, unavailable, fails or cannot observe the decisive step, build the same interaction as a **source simulation** if a view was requested. Explicitly label the simulation, assumptions and unknowns. Use relative offsets or symbolic identities when appropriate. Keep competing schedules separate. If the reviewer only wants measurements, explain what is missing and stop. A single case must use one evidence kind. Separate unlike sources into different cases.
+Derive each stop from inspected code. Use relative offsets or symbolic identities when appropriate. Keep competing schedules separate. If the reviewer only wants measurements, explain that the skill runs no code and stop. A single case must use one evidence kind. Separate unlike sources into different cases.
 
 | Evidence | What may be displayed |
 | --- | --- |
-| `sandbox` | Actual observations from a completed [sandbox comparison](sandbox.md). Identify the exact revision and case per view. Show only captured state. Never invent intermediate values from a final result. |
-| `example` | Actual observations from a witnessed standalone experiment. Name the runtime, synthetic input, how it maps to the source and what the example omits. |
-| `reported` | Values supplied by the reviewer. Identify who ran what and the known revision. |
 | `source` | A predicted walkthrough derived from inspected code. Identify assumptions, mark uncertainty, and leave missing state unknown. |
+| `reported` | Values supplied by the reviewer or an existing CI log. Identify who ran what and the known revision. Never add intermediate values that the report does not contain. |
 
-Never invent a trace, memory contents, thread order or a passing test. Standalone examples require separate permission under Guided Experiments.
+Never invent a measurement, memory contents, thread order or a passing test.
 
 ## Guide only as much as needed
 
@@ -79,7 +73,7 @@ Replace the entire example with a fresh lesson. Write the lesson in the reviewer
 
 - Use 1–12 sites with up to 20 consecutive lines each. Each step uses a zero-based site index and a source line number within that site. Use 1–6 cases of 2–24 steps each.
 - Each step needs a note and at least one view. Choose the combination afresh at each stop. Use `values` for up to eight pairs of display strings. Stable names show changes automatically. Quote strings visibly to distinguish them from numbers, nulls and empty values. Use `bytes` for up to 32 unsigned bytes with an optional zero-based cursor. Use `"flow": ["caller", "worker", "callback"]` for up to eight ordered labels. Include only state known at that stop.
-- When a purpose-built drawing would teach more, use `diagram` by itself or alongside another view. Supply `svg` as a small original SVG string with the standard SVG xmlns and a viewBox and `alt` as a plain-language description. Draw the relevant relationship yourself, changing it between stops. Use readable labels, a light background and generous spacing. Keep source excerpts and guest text outside the drawing. No scripts, links, external resources or copied markup. The renderer displays it as a static image.
+- When a purpose-built drawing would teach more, use `diagram` by itself or alongside another view. Supply `svg` as a small original SVG string with the standard SVG xmlns and a viewBox and `alt` as a plain-language description. Draw the relevant relationship yourself, changing it between stops. Use readable labels, a light background and generous spacing. Keep source excerpts outside the drawing. No scripts, links, external resources or copied markup. The renderer displays it as a static image.
 - Use optional `caution` text to explain exactly which assumption, operation or boundary deserves attention at this stop. This highlights the active line and any selected byte in red. Omit it for ordinary changes or if it gives away a prediction.
 - Before sharing, check the stops against the source, evidence labels and learning goal. If the reviewer could click through without seeing why the outcome follows, revise the view.
 - The renderer prints the path to one private, self-contained HTML file in a new temporary directory. Give the reviewer a local link or the host's private preview, identify the evidence type and mention that the file can be deleted after use. Never publish or upload it. Back displays a prior snapshot. There is no live process, remote session or tracking.

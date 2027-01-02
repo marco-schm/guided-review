@@ -23,8 +23,14 @@ function search(query) {
 }
 ```
 
-Use the learner's prediction for the missing parameter if already given. For a guided experiment, ask how the old and new results will differ for an omitted limit. After the prediction, offer `node scripts/practice.mjs missing` from the trusted skill folder. Use `zero` for an explicit zero and `control` for five. Show only cases already predicted. With no arguments the command shows all three.
+Use the learner's prediction for the missing parameter if already given. For a guided trace, ask how the old and new results will differ for an omitted limit. After the prediction, trace that case in chat. Reveal only cases already predicted.
 
-Compare the reported or witnessed result with the prediction, then return to the conversion in `src/search.js`. Ask which endpoint assertion could catch a case the direct `size(0)` test misses. If asked to demonstrate and permitted by local rules, run only the bundled fixture. Without a run, label results as predictions. Never pass PR content into the script.
+| Query | `Number(params.get("limit"))` | Base | Head |
+| --- | --- | --- | --- |
+| `?limit=0` | 0 | 20 | 0 |
+| no limit | 0, from `Number(null)` | 20 | 0 |
+| `?limit=5` (control) | 5 | 5 | 5 |
+
+Compare the traced result with the prediction, then return to the conversion in `src/search.js`. Ask which endpoint assertion could catch a case the direct `size(0)` test misses. Label the results as derived from source.
 
 Only if a learning gap remains or more practice is requested, use an importer calling `size(Number(raw.trim()))` where blank fields should default to 20. Ask about a field containing two spaces. Skip this if the learner already applied the concept and supported a judgment. Do not prescribe a final judgment.
